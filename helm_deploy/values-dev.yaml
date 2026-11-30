@@ -19,6 +19,9 @@ generic-service:
     AUDIT_ENABLED: "true"
     SENTRY_ENVIRONMENT: dev
 
+  scheduledDowntime:
+    enabled: true
+
   allowlist:
     accessibility-audit-usr: 5.181.59.114
 
@@ -30,3 +33,4 @@ generic-service:
 
 generic-prometheus-alerts:
   alertSeverityOverride: hmpps_accredited_programmes_manage_and_deliver_alerts_nonprod
+  businessHoursOnly: true

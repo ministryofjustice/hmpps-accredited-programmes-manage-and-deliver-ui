@@ -19,5 +19,9 @@ generic-service:
     AUDIT_ENABLED: "true"
     SENTRY_ENVIRONMENT: preprod
 
+  scheduledDowntime:
+    enabled: true
+
 generic-prometheus-alerts:
   alertSeverityOverride: hmpps_accredited_programmes_manage_and_deliver_alerts_nonprod
+  businessHoursOnly: true
