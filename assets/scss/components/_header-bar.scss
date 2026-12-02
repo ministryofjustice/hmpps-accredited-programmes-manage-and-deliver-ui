@@ -74,6 +74,16 @@
       svg {
         fill: govuk-colour('black');
       }
+
+      .hmpps-header__logo {
+        path {
+          visibility: hidden;
+        }
+
+        image {
+          filter: brightness(0);
+        }
+      }
     }
 
     &__sub-text {
