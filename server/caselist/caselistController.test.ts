@@ -102,13 +102,13 @@ describe(`Caselist controller`, () => {
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenNthCalledWith(
       1,
       'user1',
-      { page: 0, size: 50, sort: ['personName,asc'] },
+      { page: 0, size: 50, sort: ['personForename,asc'] },
       { pdu: ['PDU2'], reportingTeam: ['Team1'] },
     )
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenNthCalledWith(
       2,
       'user1',
-      { page: 0, size: 50, sort: ['personName,asc'] },
+      { page: 0, size: 50, sort: ['personForename,asc'] },
       { pdu: ['PDU2'] },
     )
   })
@@ -123,12 +123,35 @@ describe(`Caselist controller`, () => {
     )
   })
 
+  test.each([
+    ['/region/open-referrals', 'getOpenCaselist'],
+    ['/region/closed-referrals', 'getClosedCaselist'],
+  ] as const)('maps the name sort to personForename for %s', async (url, serviceMethod) => {
+    const defaultResponse = await request(app).get(url).expect(200)
+    expect(accreditedProgrammesManageAndDeliverService[serviceMethod]).toHaveBeenLastCalledWith(
+      'user1',
+      { page: 0, size: 50, sort: ['personForename,asc'] },
+      {},
+    )
+    expect(cheerio.load(defaultResponse.text)('thead th').eq(0).attr('aria-sort')).toBe('ascending')
+
+    const response = await request(app).get(`${url}?sort=personName,desc`).expect(200)
+    expect(accreditedProgrammesManageAndDeliverService[serviceMethod]).toHaveBeenLastCalledWith(
+      'user1',
+      { page: 0, size: 50, sort: ['personForename,desc'] },
+      {},
+    )
+    const $ = cheerio.load(response.text)
+    expect($('thead th').eq(0).attr('aria-sort')).toBe('descending')
+    expect($('thead th').eq(0).find('a').attr('href')).toBe('?sort=personName%2Casc')
+  })
+
   it('uses the default sort when an unsupported sort field is requested', async () => {
     await request(app).get('/region/open-referrals?sort=unknown,desc').expect(200)
 
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
       'user1',
-      { page: 0, size: 50, sort: ['personName,asc'] },
+      { page: 0, size: 50, sort: ['personForename,asc'] },
       {},
     )
   })
@@ -138,7 +161,7 @@ describe(`Caselist controller`, () => {
 
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
       'user1',
-      { page: 0, size: 50, sort: ['personName,asc'] },
+      { page: 0, size: 50, sort: ['personForename,asc'] },
       {},
     )
   })
@@ -148,7 +171,7 @@ describe(`Caselist controller`, () => {
 
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
       'user1',
-      { page: 0, size: 50, sort: ['personName,asc'] },
+      { page: 0, size: 50, sort: ['personForename,asc'] },
       {},
     )
   })
@@ -158,7 +181,7 @@ describe(`Caselist controller`, () => {
 
     expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
       'user1',
-      { page: 2, size: 50, sort: ['personName,asc'] },
+      { page: 2, size: 50, sort: ['personForename,asc'] },
       {},
     )
   })
@@ -186,7 +209,7 @@ describe(`Caselist controller`, () => {
 
       expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
         'user1',
-        { page: 0, size: 50, sort: ['personName,asc'] },
+        { page: 0, size: 50, sort: ['personForename,asc'] },
         {},
       )
       expect($('thead th').eq(0).attr('aria-sort')).toBe('ascending')
