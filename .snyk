@@ -1,0 +1,17 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.0
+ignore:
+  SNYK-JS-TAR-23314617:
+    - '*':
+        reason: >-
+          tar@7.5.22 is a nested dependency of node-gyp bundled with the
+          global npm install in the base image (not an application
+          dependency). The vulnerability only affects apps that consume
+          tar.Parser/tar.list() directly on untrusted archives; the advisory
+          explicitly states tar.extract()/tar.x() (the API npm itself uses)
+          are not affected. No patched tar version is available via npm/
+          node-gyp yet, and force-upgrading the bundled tar to 8.x breaks
+          npm install/pack due to a breaking API change. Revisit once
+          node-gyp/npm ship a release depending on tar >=8.0.0.
+        expires: 2026-03-04T00:00:00.000Z
+patch: {}
