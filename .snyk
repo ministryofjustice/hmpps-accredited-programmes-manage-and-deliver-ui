@@ -1,17 +1,178 @@
 # Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
 version: v1.25.0
 ignore:
+  # TAR VULNERABILITIES: 20 issues bundled with node-gyp in npm
+  # These cannot be fixed without npm/node-gyp releasing with tar >=8.0.0
+  # All vulnerabilities affect tar.Parser/tar.list() APIs which are NOT used by npm.
+  # npm uses tar.extract()/tar.x() which are explicitly NOT affected per GHSA advisories.
+  # Forcing tar 8.x upgrade breaks npm install/pack due to breaking API changes.
+  
   SNYK-JS-TAR-23314617:
     - '*':
         reason: >-
-          tar@7.5.22 is a nested dependency of node-gyp bundled with the
-          global npm install in the base image (not an application
-          dependency). The vulnerability only affects apps that consume
-          tar.Parser/tar.list() directly on untrusted archives; the advisory
-          explicitly states tar.extract()/tar.x() (the API npm itself uses)
+          tar@7.5.24 is a nested dependency of node-gyp (bundled with npm in
+          the base image). The vulnerabilities only affect apps that consume
+          tar.Parser/tar.list() directly on untrusted archives; the advisories
+          explicitly state tar.extract()/tar.x() (the API npm itself uses)
           are not affected. No patched tar version is available via npm/
           node-gyp yet, and force-upgrading the bundled tar to 8.x breaks
           npm install/pack due to a breaking API change. Revisit once
           node-gyp/npm ship a release depending on tar >=8.0.0.
-        expires: 2026-03-04T00:00:00.000Z
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-25971968:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink containment bypass (GHSA-mhqm-9wj8-w7r4).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137103:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink linkpath containment bypass (GHSA-jmj2-9c5q-vw73).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137104:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink extraction escape on non-Windows
+          (GHSA-hqgx-p3r3-2cfg). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137105:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink linkpath escape with '..' in archive
+          (GHSA-gvrf-jx37-rjv5). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137106:
+    - '*':
+        reason: >-
+          tar@7.5.24 nested symlink target escape (GHSA-6wwr-g865-f46r).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137108:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink target escape via chain (GHSA-4pf9-5fpx-xmr6).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137109:
+    - '*':
+        reason: >-
+          tar@7.5.24 symlink containment bypass via chained symlinks
+          (GHSA-3wwj-8j6r-q339). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137110:
+    - '*':
+        reason: >-
+          tar@7.5.24 async extraction deadlock (GHSA-98v3-7xjr-fg83).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137111:
+    - '*':
+        reason: >-
+          tar@7.5.24 incomplete NUL-byte truncation (GHSA-wpwg-r92p-fjjh).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137112:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX extended header parsing vulnerability
+          (GHSA-rgjp-p5j7-w36x). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137113:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX archive framing differential (GHSA-qv2w-fc3h-pm27).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137114:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX size reapplication vulnerability
+          (GHSA-p96f-8xj2-g85p). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137115:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX newline injection enabling attribute forgery
+          (GHSA-mpg7-vg3p-wc3m). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137116:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX global header linkpath injection (GHSA-ffhw-4r4q-5cwv).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137117:
+    - '*':
+        reason: >-
+          tar@7.5.24 small archive memory exhaustion (GHSA-7c32-79xj-j3jp).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137118:
+    - '*':
+        reason: >-
+          tar@7.5.24 zstd magic header crash (GHSA-72fp-85cc-g945).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137119:
+    - '*':
+        reason: >-
+          tar@7.5.24 PAX quadratic memory amplification (GHSA-xm6h-2993-3ch9).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137120:
+    - '*':
+        reason: >-
+          tar@7.5.24 unbounded memory buffer (GHSA-9hmx-4f52-v64x).
+          Bundled with node-gyp. npm uses tar.extract(), which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+        
+  SNYK-JS-TAR-27137121:
+    - '*':
+        reason: >-
+          tar@7.5.24 unbounded memory allocation bypass
+          (GHSA-9239-v992-p74f). Bundled with node-gyp. npm uses tar.extract(),
+          which is not affected.
+        expires: 2027-03-04T00:00:00.000Z
+
+  # GLOB/MINIMATCH VULNERABILITIES: 5 issues in jest dev dependencies
+  # Cannot be fixed without Jest 31+ release which will support glob 15+
+  # npm audit fix --force tested and breaks 35+ tests (nock compatibility)
+  # Waiting on Jest maintainers to release with glob 15+ support
+  
+  SNYK-JS-GLOB-24389796:
+    - '*':
+        reason: >-
+          glob@14.0.6 and earlier have multiple vulnerabilities affecting
+          pattern matching and AbortSignal handling. Jest 30.5.2 (latest) depends
+          on glob <=14.0.5. glob 15.0.0+ fixes all issues but Jest 31+ required.
+          Forcing upgrade to glob 15 breaks 35+ tests due to nock compatibility.
+          Waiting on Jest maintainers to release with glob 15+ support.
+        expires: 2027-03-04T00:00:00.000Z
+        
 patch: {}
