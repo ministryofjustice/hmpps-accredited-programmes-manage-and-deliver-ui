@@ -874,6 +874,22 @@ describe('Edit Group Controller', () => {
         })
     })
 
+    // A non-404 error from code lookup is a genuine failure and must not be treated as "code not in use".
+    it('does not update the group code and returns an error when the group code lookup fails for a reason other than 404', async () => {
+      accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockRejectedValue(
+        new Error('Failed to look up group code'),
+      )
+
+      return request(app)
+        .post(`/${groupId}/edit-group-code`)
+        .type('form')
+        .send({ 'create-group-code': 'UNUSED123' })
+        .expect(500)
+        .expect(() => {
+          expect(accreditedProgrammesManageAndDeliverService.updateGroup).not.toHaveBeenCalled()
+        })
+    })
+
     it('trims and collapses whitespace in the group code before looking it up and saving it', async () => {
       accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockResolvedValue({
         id: groupId,
