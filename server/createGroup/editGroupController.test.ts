@@ -855,6 +855,25 @@ describe('Edit Group Controller', () => {
         })
     })
 
+    // A 404 from code lookup means no existing group has this code, so the journey can continue.
+    it('updates the group code and redirects to group details when the group code lookup returns 404 (code not in use)', async () => {
+      accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockRejectedValue({ status: 404 })
+      accreditedProgrammesManageAndDeliverService.updateGroup.mockResolvedValue({
+        successMessage: 'The group code has been updated.',
+      })
+      return request(app)
+        .post(`/${groupId}/edit-group-code`)
+        .type('form')
+        .send({ 'create-group-code': 'UNUSED123' })
+        .expect(302)
+        .expect(res => {
+          expect(accreditedProgrammesManageAndDeliverService.updateGroup).toHaveBeenCalledWith('user1', groupId, {
+            groupCode: 'UNUSED123',
+          })
+          expect(res.text).toContain(`Redirecting to /group/${groupId}/group-details`)
+        })
+    })
+
     it('trims and collapses whitespace in the group code before looking it up and saving it', async () => {
       accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockResolvedValue({
         id: groupId,

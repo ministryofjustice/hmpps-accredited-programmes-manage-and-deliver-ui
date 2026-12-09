@@ -589,12 +589,14 @@ export default class AccreditedProgrammesManageAndDeliverService implements IAcc
     })) as UpdateGroupResponse
   }
 
-  async getGroupByCodeInRegion(username: Express.User['username'], groupCode: string): Promise<Group | null> {
+  // Throws (with status 404) rather than resolving null when no group matches the code, now the API returns a
+  // structured 404 response for a missing group instead of 200 with an empty body.
+  async getGroupByCodeInRegion(username: Express.User['username'], groupCode: string): Promise<Group> {
     const restClient = await this.createRestClientFromUsername(username)
     return (await restClient.get({
       path: `/group/${groupCode}/details`,
       headers: { Accept: 'application/json' },
-    })) as Group | null
+    })) as Group
   }
 
   async getBffEditGroupCohort(username: Express.User['username'], groupId: string): Promise<EditGroupCohort> {
