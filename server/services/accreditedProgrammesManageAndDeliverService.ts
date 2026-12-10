@@ -837,14 +837,13 @@ export default class AccreditedProgrammesManageAndDeliverService implements IAcc
     username: ExpressUsername,
     sessionId: string,
     updateSessionFacilitators: EditSessionFacilitatorsRequest[],
-  ): Promise<string> {
+  ): Promise<void> {
     const restClient = await this.createRestClientFromUsername(username)
-    return (await restClient.put({
+    await restClient.put({
       path: `/session/${sessionId}/session-facilitators`,
       headers: { Accept: 'application/json' },
       data: updateSessionFacilitators,
-      responseType: String.name,
-    })) as string
+    })
   }
 
   async getRecordAttendanceBffData(
