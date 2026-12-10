@@ -1344,11 +1344,12 @@ describe('editSessionFacilitators', () => {
       accreditedProgrammesManageAndDeliverService.getEditSessionFacilitators.mockResolvedValue(
         editSessionFacilitatorsResponse,
       )
-      accreditedProgrammesManageAndDeliverService.updateSessionFacilitators.mockResolvedValue(
-        'Facilitators updated successfully',
+      accreditedProgrammesManageAndDeliverService.updateSessionFacilitators.mockResolvedValue(undefined)
+      accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+        GroupSessionDetailsFactory.build(),
       )
 
-      await request(app)
+      const response = await request(app)
         .post(`/${groupId}/${sessionId}/edit-session-facilitators`)
         .type('form')
         .send({
@@ -1360,8 +1361,15 @@ describe('editSessionFacilitators', () => {
         .expect(302)
         .expect(res => {
           expect(res.text).toContain(
-            `Found. Redirecting to /${groupId}/${sessionId}/edit-session?editSessionMessage=${encodeURIComponent('Facilitators updated successfully')}`,
+            `Found. Redirecting to /${groupId}/${sessionId}/edit-session?editSessionMessage=${encodeURIComponent('The people responsible for this session have been updated.')}`,
           )
+        })
+      await request(app)
+        .get(response.headers.location)
+        .expect(200)
+        .expect(res => {
+          expect(res.text).toContain('The people responsible for this session have been updated.')
+          expect(res.text).toContain('moj-alert--success')
         })
       expect(sendAuditEvent).toHaveBeenCalledWith(
         'EDIT_SESSION_FACILITATORS',
@@ -1410,9 +1418,7 @@ describe('editSessionFacilitators', () => {
       accreditedProgrammesManageAndDeliverService.getEditSessionFacilitators.mockResolvedValue(
         editSessionFacilitatorsResponse,
       )
-      accreditedProgrammesManageAndDeliverService.updateSessionFacilitators.mockResolvedValue(
-        'Facilitators updated successfully',
-      )
+      accreditedProgrammesManageAndDeliverService.updateSessionFacilitators.mockResolvedValue(undefined)
 
       const agent = request.agent(app)
 
