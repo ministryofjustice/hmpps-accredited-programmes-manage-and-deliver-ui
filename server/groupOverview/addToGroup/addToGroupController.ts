@@ -1,4 +1,5 @@
 import { Request, Response } from 'express'
+import { ReferralStatusHistory, ReferralWithStatusHistory } from '@manage-and-deliver-api'
 import AddToGroupPresenter from './addToGroupPresenter'
 import AddToGroupView from './addToGroupView'
 import AddToGroupMoreDetailsPresenter from './addToGroupMoreDetailsPresenter'
@@ -15,15 +16,53 @@ import { formatPersonName } from '../../utils/utils'
 export default class AddToGroupController extends BaseController {
   protected readonly primaryNavigationTab = PrimaryNavigationTab.Groups
 
+  private static readonly THIRTEEN_WEEKS_IN_MILLISECONDS = 13 * 7 * 24 * 60 * 60 * 1000
+
   constructor(
     private readonly accreditedProgrammesManageAndDeliverService: AccreditedProgrammesManageAndDeliverService,
   ) {
     super()
   }
 
+  private hasMovedOnFromOnProgrammeWithinThirteenWeeks(statusHistoryForCrn: ReferralWithStatusHistory[]): boolean {
+    const flattenedStatusHistory = statusHistoryForCrn
+      .flatMap(referral =>
+        referral.statusHistory.map((status, index, history): [ReferralStatusHistory, ReferralStatusHistory | null] => [
+          status,
+          history[index + 1] ?? null,
+        ]),
+      )
+      .sort((a, b) => new Date(a[0].updatedAt).getTime() - new Date(b[0].updatedAt).getTime())
+
+    const thirteenWeeksAgo = Date.now() - AddToGroupController.THIRTEEN_WEEKS_IN_MILLISECONDS
+
+    return flattenedStatusHistory.some(([status, nextStatus]) => {
+      if (status.referralStatusDescriptionName !== 'On programme' || !nextStatus) {
+        return false
+      }
+
+      const nextStatusDate = new Date(nextStatus.updatedAt).getTime()
+      return (
+        nextStatus.referralStatusDescriptionName !== 'On programme' &&
+        Number.isFinite(nextStatusDate) &&
+        nextStatusDate >= thirteenWeeksAgo
+      )
+    })
+  }
+
   async addToGroup(req: Request, res: Response): Promise<void> {
     let formError: FormValidationError | null = null
     const { groupId, referralId } = req.params as Record<string, string>
+    const referralDetails = await this.accreditedProgrammesManageAndDeliverService.getReferralDetails(
+      referralId,
+      req.user.username,
+    )
+    const statusHistoryForCrn = await this.accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn(
+      req.user.username,
+      referralDetails.crn,
+    )
+    const hasMovedOnFromOnProgrammeWithinThirteenWeeks =
+      this.hasMovedOnFromOnProgrammeWithinThirteenWeeks(statusHistoryForCrn)
 
     if (req.method === 'POST') {
       const data = await new AddToGroupForm(req).addToGroupData()
@@ -32,19 +71,14 @@ export default class AddToGroupController extends BaseController {
         res.status(400)
         formError = data.error
       } else if (data.paramsForUpdate.addToGroup.toLowerCase() === 'yes') {
-        const statusHistory = await this.accreditedProgrammesManageAndDeliverService.getStatusHistory(
-          req.user.username,
-          referralId,
-        )
-        const hasPreviouslyBeenOnProgramme = (statusHistory ?? []).some(
-          status => status.referralStatusDescriptionName === 'On programme',
-        )
-        if (hasPreviouslyBeenOnProgramme) {
+        if (hasMovedOnFromOnProgrammeWithinThirteenWeeks) {
           req.session.groupManagementData = {
             ...req.session.groupManagementData,
             addToGroupOnProgramme: true,
           }
-          return res.redirect(`/referral/${referralId}/group/${groupId}/attendance/update-status-on-programme`)
+          return res.redirect(
+            `/referral/${referralId}/group/${groupId}/attendance/update-status-on-programme?previouslyOnProgramme=true`,
+          )
         }
         req.session.groupManagementData = {
           ...req.session.groupManagementData,
@@ -56,11 +90,6 @@ export default class AddToGroupController extends BaseController {
       }
     }
 
-    const referralDetails = await this.accreditedProgrammesManageAndDeliverService.getReferralDetails(
-      referralId,
-      req.user.username,
-    )
-
     req.session.groupManagementData.personName = formatPersonName(referralDetails.personName)
 
     const presenter = new AddToGroupPresenter(
@@ -68,6 +97,7 @@ export default class AddToGroupController extends BaseController {
       req.session.groupManagementData,
       req.session.originPage,
       formError,
+      hasMovedOnFromOnProgrammeWithinThirteenWeeks,
     )
     const view = new AddToGroupView(presenter)
     return this.renderPage(res, view)
@@ -100,7 +130,9 @@ export default class AddToGroupController extends BaseController {
         await sendAuditEvent('EDIT_ASSIGN_REFERRAL_TO_GROUP', username, referralDetails?.crn, 'CRN', {
           referralId,
           groupId,
-          additionalDetails: data.paramsForUpdate.additionalDetails,
+          ...(data.paramsForUpdate.additionalDetails === undefined
+            ? {}
+            : { additionalDetails: data.paramsForUpdate.additionalDetails }),
         })
 
         logger.info(

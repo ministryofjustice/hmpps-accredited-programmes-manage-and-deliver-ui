@@ -37,6 +37,15 @@ beforeEach(() => {
   app = TestUtils.createTestAppWithSession(sessionData, { accreditedProgrammesManageAndDeliverService })
   accreditedProgrammesManageAndDeliverService.addToGroup.mockResolvedValue({ message: 'Successfully added to group' })
   accreditedProgrammesManageAndDeliverService.getReferralDetails.mockResolvedValue(referralDetails)
+  accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn.mockResolvedValue([
+    {
+      id: referralDetails.id,
+      personName: 'Alex River',
+      crn: referralDetails.crn,
+      createdAt: new Date().toISOString(),
+      statusHistory: [statusHistoryFactory.awaitingAllocation().build()],
+    },
+  ])
 })
 
 describe('add to group', () => {
@@ -52,11 +61,17 @@ describe('add to group', () => {
   })
 
   describe(`POST /add-to-group/:groupId/:referralId`, () => {
-    it('posts to the add to group page and redirects successfully to the more details page if Yes is selected and the referral has not previously been On programme', async () => {
+    it('posts to the add to group page and redirects successfully to the more details page if Yes is selected and there is no On programme status transitioned in the last 13 weeks', async () => {
       const groupId = '123'
       const referralId = '123'
-      accreditedProgrammesManageAndDeliverService.getStatusHistory.mockResolvedValue([
-        statusHistoryFactory.awaitingAllocation().build(),
+      accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn.mockResolvedValue([
+        {
+          id: referralDetails.id,
+          personName: 'Alex River',
+          crn: referralDetails.crn,
+          createdAt: new Date().toISOString(),
+          statusHistory: [statusHistoryFactory.awaitingAllocation().build()],
+        },
       ])
       return request(app)
         .post(`/add-to-group/${groupId}/${referralId}`)
@@ -70,12 +85,22 @@ describe('add to group', () => {
         })
     })
 
-    it('redirects to the On programme status change confirmation page if Yes is selected and the referral has previously been On programme', async () => {
+    it('redirects to the On programme status change confirmation page if Yes is selected and On programme was changed to another status in the last 13 weeks', async () => {
       const groupId = '123'
       const referralId = '123'
-      accreditedProgrammesManageAndDeliverService.getStatusHistory.mockResolvedValue([
-        statusHistoryFactory.awaitingAllocation().build(),
-        statusHistoryFactory.build({ referralStatusDescriptionName: 'On programme' }),
+      const tenWeeksAgo = new Date(Date.now() - 10 * 7 * 24 * 60 * 60 * 1000).toISOString()
+      const nineWeeksAgo = new Date(Date.now() - 9 * 7 * 24 * 60 * 60 * 1000).toISOString()
+      accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn.mockResolvedValue([
+        {
+          id: referralDetails.id,
+          personName: 'Alex River',
+          crn: referralDetails.crn,
+          createdAt: new Date().toISOString(),
+          statusHistory: [
+            statusHistoryFactory.build({ referralStatusDescriptionName: 'On programme', updatedAt: tenWeeksAgo }),
+            statusHistoryFactory.awaitingAllocation().build({ updatedAt: nineWeeksAgo }),
+          ],
+        },
       ])
       return request(app)
         .post(`/add-to-group/${groupId}/${referralId}`)
@@ -86,8 +111,44 @@ describe('add to group', () => {
         .expect(302)
         .expect(res => {
           expect(res.text).toContain(
-            `Redirecting to /referral/${referralId}/group/${groupId}/attendance/update-status-on-programme`,
+            `Redirecting to /referral/${referralId}/group/${groupId}/attendance/update-status-on-programme?previouslyOnProgramme=true`,
           )
+        })
+        .then(() => {
+          expect(accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn).toHaveBeenCalledWith(
+            'user1',
+            referralDetails.crn,
+          )
+        })
+    })
+
+    it('redirects to scheduled status details if On programme was changed more than 13 weeks ago', async () => {
+      const groupId = '123'
+      const referralId = '123'
+      const fourteenWeeksAgo = new Date(Date.now() - 14 * 7 * 24 * 60 * 60 * 1000).toISOString()
+      const thirteenWeeksAndOneDayAgo = new Date(Date.now() - 92 * 24 * 60 * 60 * 1000).toISOString()
+      accreditedProgrammesManageAndDeliverService.getStatusHistoryByCrn.mockResolvedValue([
+        {
+          id: referralDetails.id,
+          personName: 'Alex River',
+          crn: referralDetails.crn,
+          createdAt: new Date().toISOString(),
+          statusHistory: [
+            statusHistoryFactory.build({ referralStatusDescriptionName: 'On programme', updatedAt: fourteenWeeksAgo }),
+            statusHistoryFactory.awaitingAllocation().build({ updatedAt: thirteenWeeksAndOneDayAgo }),
+          ],
+        },
+      ])
+
+      return request(app)
+        .post(`/add-to-group/${groupId}/${referralId}`)
+        .type('form')
+        .send({
+          'add-to-group': 'Yes',
+        })
+        .expect(302)
+        .expect(res => {
+          expect(res.text).toContain(`Redirecting to /${groupId}/${referralId}/scheduled-status-details`)
         })
     })
 

@@ -14,6 +14,8 @@ describe('AddToGroupPresenter', () => {
       expect(presenter.text).toEqual({
         pageHeading: 'GC1',
         questionText: 'Add John Doe to this group?',
+        hintText:
+          'Once you add someone to a group, their referral status will change to Scheduled in the case list and in NDelius.',
       })
     })
   })

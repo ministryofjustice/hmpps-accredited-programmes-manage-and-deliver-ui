@@ -486,7 +486,9 @@ describe('Update Referral Status Controller', () => {
         })
 
         return request(app)
-          .post(`/referral/${referralDetails.id}/group/${groupId}/attendance/update-status-on-programme`)
+          .post(
+            `/referral/${referralDetails.id}/group/${groupId}/attendance/update-status-on-programme?previouslyOnProgramme=true`,
+          )
           .type('form')
           .send({ 'add-details': 'Returning to programme' })
           .expect(302)
@@ -503,6 +505,7 @@ describe('Update Referral Status Controller', () => {
               referralDetails.id,
               groupId,
               'Returning to programme',
+              true,
             )
             expect(accreditedProgrammesManageAndDeliverService.createSessionAttendance).not.toHaveBeenCalled()
             expect(sendAuditEvent).toHaveBeenCalledWith(
@@ -578,7 +581,7 @@ describe('Update Referral Status Controller', () => {
           .expect(res => {
             expect(res.text).toContain(
               `Redirecting to /${groupId}/${sessionId}/edit-session?message=${encodeURIComponent(
-                `Attendance recorded for ${referralDetails.personName}. Their referral status is now 'Scheduled'.`,
+                `Attendance recorded for ${formatPersonName(referralDetails.personName)}. Their referral status is now 'Scheduled'.`,
               )}`,
             )
           })
@@ -650,7 +653,7 @@ describe('Update Referral Status Controller', () => {
           .expect(res => {
             expect(res.text).toContain(
               `Redirecting to /${groupId}/${sessionId}/edit-session?message=${encodeURIComponent(
-                `Attendance recorded for ${referralDetails.personName}. Their referral status is now 'Scheduled'.`,
+                `Attendance recorded for ${formatPersonName(referralDetails.personName)}. Their referral status is now 'Scheduled'.`,
               )}`,
             )
           })
