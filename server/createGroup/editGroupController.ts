@@ -1,4 +1,4 @@
-import { CreateGroupRequest } from '@manage-and-deliver-api'
+import { CreateGroupRequest, Group } from '@manage-and-deliver-api'
 import { Request, Response } from 'express'
 import RescheduleOtherSessionsForm from '../editSession/dateAndTime/rescheduleOtherSessionsForm'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
@@ -324,10 +324,18 @@ export default class EditGroupController extends BaseController {
       let existingGroup = { code: '' }
 
       if (req.body['create-group-code']) {
-        const matchingGroup = await this.accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion(
-          username,
-          req.body['create-group-code'],
-        )
+        // A 404 from code lookup means no existing group has this code, so the journey can continue.
+        let matchingGroup: Group | null = null
+        try {
+          matchingGroup = await this.accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion(
+            username,
+            req.body['create-group-code'],
+          )
+        } catch (error) {
+          if ((error as { status?: number }).status !== 404) {
+            throw error
+          }
+        }
 
         existingGroup = matchingGroup?.id === groupId ? { code: '' } : { code: matchingGroup?.code || '' }
       }

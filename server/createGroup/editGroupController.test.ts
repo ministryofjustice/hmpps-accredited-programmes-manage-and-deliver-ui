@@ -855,6 +855,41 @@ describe('Edit Group Controller', () => {
         })
     })
 
+    // A 404 from code lookup means no existing group has this code, so the journey can continue.
+    it('updates the group code and redirects to group details when the group code lookup returns 404 (code not in use)', async () => {
+      accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockRejectedValue({ status: 404 })
+      accreditedProgrammesManageAndDeliverService.updateGroup.mockResolvedValue({
+        successMessage: 'The group code has been updated.',
+      })
+      return request(app)
+        .post(`/${groupId}/edit-group-code`)
+        .type('form')
+        .send({ 'create-group-code': 'UNUSED123' })
+        .expect(302)
+        .expect(res => {
+          expect(accreditedProgrammesManageAndDeliverService.updateGroup).toHaveBeenCalledWith('user1', groupId, {
+            groupCode: 'UNUSED123',
+          })
+          expect(res.text).toContain(`Redirecting to /group/${groupId}/group-details`)
+        })
+    })
+
+    // A non-404 error from code lookup is a genuine failure and must not be treated as "code not in use".
+    it('does not update the group code and returns an error when the group code lookup fails for a reason other than 404', async () => {
+      accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockRejectedValue(
+        new Error('Failed to look up group code'),
+      )
+
+      return request(app)
+        .post(`/${groupId}/edit-group-code`)
+        .type('form')
+        .send({ 'create-group-code': 'UNUSED123' })
+        .expect(500)
+        .expect(() => {
+          expect(accreditedProgrammesManageAndDeliverService.updateGroup).not.toHaveBeenCalled()
+        })
+    })
+
     it('trims and collapses whitespace in the group code before looking it up and saving it', async () => {
       accreditedProgrammesManageAndDeliverService.getGroupByCodeInRegion.mockResolvedValue({
         id: groupId,
