@@ -23,5 +23,5 @@ generic-service:
     enabled: true
 
 generic-prometheus-alerts:
-  alertSeverityOverride: hmpps_accredited_programmes_manage_and_deliver_alerts_nonprod
+  alertSeverityOverride: hmpps-accredited-programmes-manage-and-deliver-alerts-nonprod
   businessHoursOnly: true

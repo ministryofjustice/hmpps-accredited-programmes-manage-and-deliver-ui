@@ -429,12 +429,13 @@ export default class EditSessionController extends BaseController {
         await sendAuditEvent('EDIT_SESSION_FACILITATORS', username, sessionId, 'SEARCH_TERM', {
           details: { sessionFacilitators: req.session.sessionFacilitators, groupId },
         })
-        const message = await this.accreditedProgrammesManageAndDeliverService.updateSessionFacilitators(
+        await this.accreditedProgrammesManageAndDeliverService.updateSessionFacilitators(
           username,
           sessionId,
           req.session.sessionFacilitators,
         )
-        return res.redirect(`/${groupId}/${sessionId}/edit-session?editSessionMessage=${message}`)
+        const message = 'The people responsible for this session have been updated.'
+        return res.redirect(`/${groupId}/${sessionId}/edit-session?editSessionMessage=${encodeURIComponent(message)}`)
       }
     }
     const presenter = new EditSessionFacilitatorsPresenter(

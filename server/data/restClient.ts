@@ -57,6 +57,7 @@ export default class RestClient {
     try {
       const result = await superagent
         .get(`${this.apiUrl()}${path}`)
+        .redirects(0)
         .query(query)
         .agent(this.agent)
         .retry(2, (err, res) => {
@@ -83,6 +84,7 @@ export default class RestClient {
     logger.info(`${this.name} ${method.toUpperCase()}: ${path}`)
     try {
       const result = await superagent[method](`${this.apiUrl()}${path}`)
+        .redirects(0)
         .query(query)
         .send(data)
         .agent(this.agent)
@@ -129,6 +131,7 @@ export default class RestClient {
     try {
       const result = await superagent
         .delete(`${this.apiUrl()}${path}`)
+        .redirects(0)
         .query(query)
         .agent(this.agent)
         .retry(2, (err, res) => {
@@ -153,6 +156,7 @@ export default class RestClient {
     return new Promise((resolve, reject) => {
       superagent
         .get(`${this.apiUrl()}${path}`)
+        .redirects(0)
         .agent(this.agent)
         .auth(this.token, { type: 'bearer' })
         .retry(2, (err, res) => {

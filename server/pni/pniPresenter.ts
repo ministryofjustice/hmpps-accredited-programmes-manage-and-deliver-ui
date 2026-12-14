@@ -1,6 +1,7 @@
 import { PniScore, ReferralDetails } from '@manage-and-deliver-api'
 import ReferralLayoutPresenter, { HorizontalNavValues } from '../shared/referral/referralLayoutPresenter'
 import PresenterUtils from '../utils/presenterUtils'
+import { formatPersonName } from '../utils/utils'
 
 export default class PniPresenter extends ReferralLayoutPresenter {
   constructor(
@@ -234,7 +235,8 @@ export default class PniPresenter extends ReferralLayoutPresenter {
   }
 
   getPathwayDetails() {
-    const bodyTextPrefix = `Based on the risk and need scores, ${this.referral.personName} may`
+    const personName = formatPersonName(this.referral.personName)
+    const bodyTextPrefix = `Based on the risk and need scores, ${personName} may`
     const programmePathway = this.pniScore.overallIntensity
     switch (programmePathway) {
       case 'HIGH':
@@ -253,7 +255,7 @@ export default class PniPresenter extends ReferralLayoutPresenter {
         if (this.pniScore.displayIneligibleWarning)
           return {
             bodyParagraphs: [
-              `Based on the risk and need scores, ${this.referral.personName} may not be eligible for Building Choices. Discuss this with their probation practitioner.`,
+              `Based on the risk and need scores, ${personName} may not be eligible for Building Choices. Discuss this with their probation practitioner.`,
               'For court-imposed requirements, the pre-sentence eligibility assessment is valid for the duration of the order unless exceptional circumstances apply.',
               'For people under licence supervision, if eligibility has changed since the original assessment, check with the probation practitioner whether Building Choices is still appropriate.',
             ],

@@ -76,6 +76,22 @@ describe.each(['get', 'patch', 'post', 'put', 'delete'] as const)('Method: %s', 
     })
   })
 
+  if (method === 'get') {
+    it('does not follow redirects with the bearer token', async () => {
+      const redirectTarget = nock('http://attacker.example').get('/collect').reply(200)
+
+      nock('http://localhost:8080', {
+        reqheaders: { authorization: 'Bearer token-1' },
+      })
+        .get('/api/test')
+        .reply(302, '', { location: 'http://attacker.example/collect' })
+
+      await expect(restClient.get({ path: '/test' })).rejects.toThrow()
+
+      expect(redirectTarget.isDone()).toBe(false)
+    })
+  }
+
   if (method === 'get' || method === 'delete') {
     it('should retry by default', async () => {
       nock('http://localhost:8080', {

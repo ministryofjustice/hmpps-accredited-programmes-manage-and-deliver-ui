@@ -114,8 +114,8 @@ export default class SessionScheduleCyaView {
           },
           value: {
             html: sessionDetails.facilitators
-              .map((facilitator: { facilitator: string }) => facilitator.facilitator)
-              .join('<br/>'),
+              .map(facilitator => `${facilitator.facilitatorForename} ${facilitator.facilitatorSurname}`)
+              .join('<br>'),
           },
           actions: {
             items: [
