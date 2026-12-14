@@ -25,7 +25,7 @@ export default class UpdateReferralStatusStartedOrCompletedPresenter {
     return {
       title:
         this.statusDetails.currentStatus.title === 'Scheduled'
-          ? `${formatPersonName(this.details.personName)} is allocated to a group`
+          ? `${formatPersonName(this.details.personName)} is allocated to a group ${this.details.currentlyAllocatedGroupCode}`
           : `${formatPersonName(this.details.personName)} has started Building Choices`,
     }
   }
