@@ -424,38 +424,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/dev/seed/referrals': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['seedReferrals']
-    delete: operations['dangerouslyDeleteAllReferrals']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/dev/seed/groups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['seedGroups']
-    delete: operations['dangerouslyDeleteAllGroups']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/admin/referral/{referralId}/repoint-sentence-reference': {
     parameters: {
       query?: never
@@ -1162,22 +1130,6 @@ export interface paths {
      * @description Get group by GroupCode and in User region
      */
     get: operations['getGroupInUserRegion']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/dev/seed/health': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['health']
     put?: never
     post?: never
     delete?: never
@@ -1910,8 +1862,7 @@ export interface components {
        */
       crn: string
       /**
-       * Format: date-time
-       * @description The date and time that this referral was created.
+       * @description The local date and time that this referral was created, in ISO format with optional fractional seconds and no timezone.
        * @example 2025-07-09T10:15:30
        */
       createdAt: string
@@ -2438,28 +2389,6 @@ export interface components {
        * @example Alex River was added to this group. Their referral status is now Scheduled.
        */
       message: string
-    }
-    ReferralSeedingResult: {
-      /** Format: int32 */
-      count: number
-      referrals: components['schemas']['SeededReferralInfo'][]
-    }
-    SeededReferralInfo: {
-      referralId: string
-      crn: string
-      personForename: string
-      personSurname: string
-      requirementId: string
-    }
-    GroupSeedingResult: {
-      /** Format: int32 */
-      count: number
-      groups: components['schemas']['SeededGroupInfo'][]
-    }
-    SeededGroupInfo: {
-      groupId: string
-      groupCode: string
-      regionName: string
     }
     CreateAvailability: {
       /**
@@ -4149,8 +4078,7 @@ export interface components {
        */
       lastUpdatedBy?: string | null
       /**
-       * Format: date
-       * @description The date the session notes were last updated
+       * @description The date the session notes were last updated, in d MMMM yyyy format
        * @example 19 March 2026
        */
       lastUpdatedDate?: string | null
@@ -4167,8 +4095,7 @@ export interface components {
        */
       sessionId: string
       /**
-       * Format: date
-       * @description The date the session took place
+       * @description The date the session took place, in d MMMM yyyy format
        * @example 21 July 2025
        */
       sessionDate?: string | null
@@ -4536,7 +4463,7 @@ export interface components {
        * @example REQUIREMENT
        * @enum {string|null}
        */
-      sourcedFrom: 'REQUIREMENT' | 'LICENCE_CONDITION' | null
+      sourcedFrom?: 'REQUIREMENT' | 'LICENCE_CONDITION' | null
       /**
        * @description The crn associated with this referral.
        * @example X933590
@@ -4555,14 +4482,12 @@ export interface components {
       /** @description The name of the person associated with this referral. */
       personName: components['schemas']['PersonName']
       /**
-       * Format: date
-       * @description The end date of the person's sentence.
+       * @description The end date of the person's sentence, in d MMMM yyyy format.
        * @example 1 January 2030
        */
-      sentenceEndDate: string | null
+      sentenceEndDate?: string | null
       /**
-       * Format: date
-       * @description The licence expiry date. Populated for licence cases and null for requirement cases.
+       * @description The licence expiry date, in d MMMM yyyy format. Populated for licence cases and null for requirement cases.
        * @example 1 January 2030
        */
       licenceExpiryDate?: string | null
@@ -4571,33 +4496,33 @@ export interface components {
        * @example SEXUAL_OFFENCE
        * @enum {string|null}
        */
-      cohort: 'SEXUAL_OFFENCE' | 'GENERAL_OFFENCE' | null
+      cohort?: 'SEXUAL_OFFENCE' | 'GENERAL_OFFENCE' | null
       /**
        * @description Does the person this referral is associated with have LDC needs.
        * @example true
        */
-      hasLdc: boolean | null
+      hasLdc?: boolean | null
       /**
        * Format: int32
        * @description The age of the person.
        * @example 43
        */
-      age: number | null
+      age?: number | null
       /**
        * @description The sex of the person.
        * @example Male
        */
-      sex: string | null
+      sex?: string | null
       /**
        * @description The PDU this referral is associated with.
        * @example Durham
        */
-      pdu: string | null
+      pdu?: string | null
       /**
        * @description The reporting team this referral is associated with.
        * @example Durham Team 1
        */
-      reportingTeam: string | null
+      reportingTeam?: string | null
       /**
        * @description The display name of the Referral's current Status
        * @example Awaiting assessment
@@ -4613,7 +4538,7 @@ export interface components {
        * @description The unique Id of the group that the referral is assigned to.
        * @example 56470228-3893-450f-b4bc-97b21e18b887
        */
-      activeProgrammeGroupId: string | null
+      activeProgrammeGroupId?: string | null
     }
     PageGroupItem: {
       /** Format: int32 */
@@ -4842,13 +4767,12 @@ export interface components {
        */
       isCatchup: boolean
       /**
-       * Format: date-time
-       * @description The unformatted end date and time of the session for sorting
+       * @description The end date and time of the session for sorting, in yyyy-MM-dd HH:mm:ss format
+       * @example 2023-01-12 13:30:00
        */
       unformattedEndDate: string
       /**
-       * Format: date
-       * @description The date of the session
+       * @description The date of the session in EEEE d MMMM yyyy format
        * @example Thursday 12 January 2023
        */
       date: string
@@ -4871,21 +4795,18 @@ export interface components {
     }
     GroupScheduleOverview: {
       /**
-       * Format: date
-       * @description The start date of a group one to one in format DayName DateNumber MonthName YearNumber
+       * @description The start date of a group one to one in EEEE d MMMM yyyy format
        * @example Monday 22 June 2026
        */
       preGroupOneToOneStartDate: string | null
       /**
-       * Format: date
-       * @description The start date of a module in format DayName DateNumber MonthName YearNumber
+       * @description The start date of a module in EEEE d MMMM yyyy format
        * @example Monday 22 June 2026
        */
       gettingStartedModuleStartDate: string | null
       /**
-       * Format: date
-       * @description The end date of a module in format DayName DateNumber MonthName YearNumber
-       * @example Monday 22 September 2026
+       * @description The end date of a module in EEEE d MMMM yyyy format
+       * @example Tuesday 22 September 2026
        */
       endDate: string | null
       /** @description Details of the Group's sessions */
@@ -4914,8 +4835,7 @@ export interface components {
        */
       type: string
       /**
-       * Format: date
-       * @description The date of the session
+       * @description The date of the session in EEEE d MMMM yyyy format
        * @example Monday 22 June 2026
        */
       date: string
@@ -4990,8 +4910,8 @@ export interface components {
       /** @description Details of the Group's members via their Referrals */
       groupMembers: components['schemas']['GroupMember'][]
       /**
-       * Format: date
-       * @description Suggested date for the next one to one session, or null when the group has no sessions to suggest it from
+       * @description Suggested date for the next one to one session in dd/MM/yyyy format, or null when the group has no sessions to suggest it from
+       * @example 22/06/2026
        */
       suggestedDate?: string | null
     }
@@ -5033,8 +4953,8 @@ export interface components {
        */
       coverFacilitators: string[]
     }
-    /** @description Response model for the edit genderpage */
-    GroupSexDetails: {
+    /** @description Response model for the edit group gender page */
+    GroupSex: {
       /**
        * @description Caption text displayed above the radio options
        * @example Select a gender
@@ -5051,17 +4971,17 @@ export interface components {
        */
       submitButtonText: string
       /** @description List of radio button options for gender selection */
-      radios: components['schemas']['RadioOptions'][]
+      radios: components['schemas']['GroupSexRadioOption'][]
     }
     /** @description A single radio button option */
-    RadioOptions: {
+    GroupSexRadioOption: {
       /**
        * @description Display label for the radio option
-       * @example Cohort A
+       * @example Male
        */
       text: string
-      /** @description Cohort for the Programme Group. */
-      value: components['schemas']['ProgrammeGroupCohort']
+      /** @description Gender for the Programme Group */
+      value: components['schemas']['ProgrammeGroupSexEnum']
       /**
        * @description Whether this option is currently selected
        * @example false
@@ -5112,7 +5032,22 @@ export interface components {
        */
       submitButtonText: string
       /** @description List of radio button options for cohort selection */
-      radios: components['schemas']['RadioOptions'][]
+      radios: components['schemas']['GroupCohortRadioOption'][]
+    }
+    /** @description A single radio button option */
+    GroupCohortRadioOption: {
+      /**
+       * @description Display label for the radio option
+       * @example Cohort A
+       */
+      text: string
+      /** @description Cohort for the Programme Group. */
+      value: components['schemas']['ProgrammeGroupCohort']
+      /**
+       * @description Whether this option is currently selected
+       * @example false
+       */
+      selected: boolean
     }
     /** @description Information identifying the group. */
     GroupDetailsResponse: {
@@ -5133,8 +5068,7 @@ export interface components {
        */
       regionName: string
       /**
-       * Format: date
-       * @description The actual start date initiated by the facilitator
+       * @description The actual start date initiated by the facilitator, omitted if not available.
        * @example Thursday 23 April 2026
        */
       startDate?: string | null
@@ -5158,10 +5092,16 @@ export interface components {
        * @example DTVBOR1
        */
       deliveryLocationCode: string
-      /** @description Cohort for the Programme Group. */
-      cohort: components['schemas']['ProgrammeGroupCohort']
-      /** @description Sex that the group is being run for. */
-      sex: components['schemas']['ProgrammeGroupSexEnum']
+      /**
+       * @description Cohort for the Programme Group.
+       * @enum {string}
+       */
+      cohort: 'General offence' | 'General offence LDC' | 'Sexual offence' | 'Sexual offence LDC'
+      /**
+       * @description Sex that the group is being run for.
+       * @enum {string}
+       */
+      sex: 'Male' | 'Female' | 'Mixed'
       /**
        * @description The days and times that group sessions will be delivered.
        * @example [Mondays, 11am to 1:30pm, Thursdays, 11am to 1:30pm]
@@ -5177,12 +5117,8 @@ export interface components {
       treatmentManager: components['schemas']['CreateGroupTeamMember']
       /** @description The list of facilitators for this group. */
       facilitators: components['schemas']['CreateGroupTeamMember'][]
-      /** @description The list of coverFacilitators for this group. */
+      /** @description The list of cover facilitators for this group, omitted if not available. */
       coverFacilitators?: components['schemas']['CreateGroupTeamMember'][] | null
-    }
-    TeardownResult: {
-      /** Format: int32 */
-      deletedCount: number
     }
   }
   responses: never
@@ -5213,9 +5149,7 @@ export interface operations {
         headers: {
           [name: string]: unknown
         }
-        content: {
-          'application/json': string
-        }
+        content?: never
       }
       /** @description Bad Request */
       400: {
@@ -6437,7 +6371,10 @@ export interface operations {
   }
   allocateToProgrammeGroup: {
     parameters: {
-      query?: never
+      query?: {
+        /** @description Whether the referral was previously on the programme */
+        previouslyOnProgramme?: boolean
+      }
       header?: never
       path: {
         /** @description The group_id (UUID) of the group to allocate to */
@@ -6491,126 +6428,6 @@ export interface operations {
       }
       /** @description The group or referral does not exist */
       404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  seedReferrals: {
-    parameters: {
-      query?: {
-        count?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ReferralSeedingResult']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  dangerouslyDeleteAllReferrals: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['TeardownResult']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  seedGroups: {
-    parameters: {
-      query?: {
-        count?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['GroupSeedingResult']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  dangerouslyDeleteAllGroups: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['TeardownResult']
-        }
-      }
-      /** @description Bad Request */
-      400: {
         headers: {
           [name: string]: unknown
         }
@@ -8701,30 +8518,8 @@ export interface operations {
           '*/*': components['schemas']['ErrorResponse']
         }
       }
-    }
-  }
-  health: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': {
-            [key: string]: string
-          }
-        }
-      }
-      /** @description Bad Request */
-      400: {
+      /** @description Group not found */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -10138,7 +9933,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['GroupSexDetails']
+          'application/json': components['schemas']['GroupSex']
         }
       }
       /** @description Bad Request */
@@ -10312,7 +10107,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          '*/*': components['schemas']['GroupDetailsResponse']
+          'application/json': components['schemas']['GroupDetailsResponse']
         }
       }
       /** @description Invalid request body */
