@@ -78,7 +78,9 @@ type PageGroup = components['schemas']['PageGroup']
 type CodeDescription = components['schemas']['CodeDescription']
 type UserTeamMember = components['schemas']['UserTeamMember']
 type CreateGroupTeamMember = {
-  facilitator: string
+  facilitator?: string
+  facilitatorForename?: string
+  facilitatorSurname?: string
   facilitatorCode: string
   teamName: string
   teamCode: string
@@ -117,7 +119,7 @@ type SessionNotes = components['schemas']['SessionNotes']
 type EditSessionFacilitatorsResponse = components['schemas']['EditSessionFacilitatorsResponse']
 type EditSessionFacilitatorResponse = components['schemas']['EditSessionFacilitatorsResponse']['facilitators']
 type EditSessionFacilitatorsRequest = {
-  facilitatorName: string
+  facilitatorName: string | { forename: string; middleNames?: string; surname: string }
   facilitatorCode: string
   teamName: string
   teamCode: string
@@ -160,6 +162,7 @@ type UpdateGroupRequest = {
 }
 type UpdateGroupResponse = components['schemas']['UpdateGroupResponse']
 type EditGroupDaysAndTimes = components['schemas']['EditGroupDaysAndTimes']
+type ReferralWithStatusHistory = components['schemas']['ReferralWithStatusHistory']
 
 export type {
   AlcoholMisuseDetails,
@@ -235,6 +238,7 @@ export type {
   ReferralStatusFormData,
   ReferralStatusHistory,
   ReferralStatusTransitions,
+  ReferralWithStatusHistory,
   Relationships,
   RemoveFromGroupReferralStatusTransitions,
   RemoveFromGroupRequest,

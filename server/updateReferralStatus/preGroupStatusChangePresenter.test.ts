@@ -1,5 +1,6 @@
 import referralDetailsFactory from '../testutils/factories/referralDetailsFactory'
 import PreGroupStatusChangePresenter from './preGroupStatusChangePresenter'
+import { formatPersonName } from '../utils/utils'
 
 describe('PreGroupStatusChangePresenter', () => {
   const referralDetails = referralDetailsFactory.build()
@@ -26,28 +27,28 @@ describe('PreGroupStatusChangePresenter', () => {
     it('shows On programme heading for ATTC (Attended)', () => {
       const presenter = buildPresenter({ attendanceOutcomeCode: 'ATTC' })
       expect(presenter.text.pageHeading).toBe(
-        `${referralDetails.personName}'s referral status will change to On programme`,
+        `${formatPersonName(referralDetails.personName)}'s referral status will change to On programme`,
       )
     })
 
     it('shows Scheduled heading for AFTC (Attended - did not comply)', () => {
       const presenter = buildPresenter({ attendanceOutcomeCode: 'AFTC' })
       expect(presenter.text.pageHeading).toBe(
-        `${referralDetails.personName}'s referral status will change to Scheduled`,
+        `${formatPersonName(referralDetails.personName)}'s referral status will change to Scheduled`,
       )
     })
 
     it('shows Scheduled heading for UAAB (Did not attend)', () => {
       const presenter = buildPresenter({ attendanceOutcomeCode: 'UAAB' })
       expect(presenter.text.pageHeading).toBe(
-        `${referralDetails.personName}'s referral status will change to Scheduled`,
+        `${formatPersonName(referralDetails.personName)}'s referral status will change to Scheduled`,
       )
     })
 
     it('shows On programme heading for add-to-group journey', () => {
       const presenter = buildPresenter({ isAddToGroupJourney: true })
       expect(presenter.text.pageHeading).toBe(
-        `${referralDetails.personName}'s referral status will change to On programme`,
+        `${formatPersonName(referralDetails.personName)}'s referral status will change to On programme`,
       )
     })
 

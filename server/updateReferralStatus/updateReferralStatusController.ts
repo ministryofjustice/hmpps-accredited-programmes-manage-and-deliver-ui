@@ -17,6 +17,7 @@ import UpdateReferralStatusView from './updateReferralStatusView'
 import logger from '../../logger'
 import sendAuditEvent from '../services/auditService'
 import { getReferralOriginPage } from '../utils/referralOriginPage'
+import { formatPersonName } from '../utils/utils'
 
 /**
  * Build a FormValidationError for a single field. Mirrors the shape produced by
@@ -290,6 +291,11 @@ export default class UpdateReferralStatusController {
     const { username } = req.user
     const originPage = getReferralOriginPage(req, referralId)
     const isAddToGroupJourney = req.session.groupManagementData?.addToGroupOnProgramme === true
+    const previouslyOnProgrammeQueryParam = req.query.previouslyOnProgramme
+    const isPreviouslyOnProgramme =
+      (Array.isArray(previouslyOnProgrammeQueryParam)
+        ? previouslyOnProgrammeQueryParam[0]
+        : previouslyOnProgrammeQueryParam) === 'true'
 
     // Extract the attendance outcome code from the session
     const attendanceOutcomeCode = req.session.editSessionAttendance?.attendees?.[0]?.outcomeCode
@@ -337,12 +343,13 @@ export default class UpdateReferralStatusController {
           username,
           referralId,
           groupId,
-          additionalDetails ?? undefined,
+          additionalDetails,
+          isPreviouslyOnProgramme,
         )
         await sendAuditEvent('EDIT_ASSIGN_REFERRAL_TO_GROUP', username, referralDetails?.crn, 'CRN', {
           referralId,
           groupId,
-          additionalDetails,
+          ...(additionalDetails === undefined ? {} : { additionalDetails }),
         })
         logger.info(
           {
@@ -388,7 +395,7 @@ export default class UpdateReferralStatusController {
 
         delete req.session.editSessionAttendance
         const statusText = attendanceOutcomeCode === 'ATTC' ? 'On programme' : 'Scheduled'
-        const message = `Attendance recorded for ${referralDetails.personName}. Their referral status is now '${statusText}'.`
+        const message = `Attendance recorded for ${formatPersonName(referralDetails.personName)}. Their referral status is now '${statusText}'.`
         return res.redirect(`/${groupId}/${sessionId}/edit-session?message=${message}`)
       }
 

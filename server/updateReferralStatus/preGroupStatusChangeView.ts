@@ -8,7 +8,7 @@ export default class PreGroupStatusChangeView {
   get preGroupOneToOneInsetTextArgs(): InsetTextArgs {
     if (this.presenter.isAddToGroupJourney) {
       return {
-        text: `As ${this.presenter.details.personName} has previously started the programme, their referral status will return to ‘On programme’.`,
+        text: `As ${this.presenter.details.personName.forename} ${this.presenter.details.personName.surname} has previously started the programme, their referral status will return to ‘On programme’.`,
         classes: 'govuk-!-margin-top-0',
       }
     }

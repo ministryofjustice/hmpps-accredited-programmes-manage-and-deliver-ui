@@ -16,8 +16,8 @@ export default class PreGroupStatusChangePresenter {
     const showOnProgrammeText = this.isAddToGroupJourney || this.attendanceOutcomeCode === 'ATTC'
     return {
       pageHeading: showOnProgrammeText
-        ? `${this.details.personName}'s referral status will change to On programme`
-        : `${this.details.personName}'s referral status will change to Scheduled`,
+        ? `${this.details.personName.forename} ${this.details.personName.surname}'s referral status will change to On programme`
+        : `${this.details.personName.forename} ${this.details.personName.surname}'s referral status will change to Scheduled`,
       pageHeadingCaption: 'Record attendance and progress',
     }
   }
