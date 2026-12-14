@@ -156,8 +156,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "overrides": {
-    "@opentelemetry/core": "2.12.1",
-    "@opentelemetry/instrumentation-http": "0.223.2",
+    "@opentelemetry/core@2": "2.12.1",
     "diff": "9.0.0",
     "openapi-typescript": {
       "typescript": "$typescript"
