@@ -6,8 +6,6 @@ ARG GIT_REF=not-available
 
 LABEL maintainer="HMPPS Digital Studio <info@digital.justice.gov.uk>"
 
-RUN npm install --global --no-audit --no-fund npm@11.21.2
-
 # Remove vulnerable global packages from base image
 RUN npm remove --global http-cache-semantics 2>/dev/null || true
 
@@ -74,8 +72,10 @@ COPY --from=build --chown=appuser:appgroup \
 COPY --from=build --chown=appuser:appgroup \
         /app/node_modules ./node_modules
 
+RUN npm uninstall --global npm
+
 EXPOSE 3000
 ENV NODE_ENV='production'
 USER 2000
 
-CMD [ "npm", "start" ]
+CMD [ "sh", "-c", "node $NODE_OPTIONS dist/server.js | ./node_modules/.bin/bunyan -o short" ]

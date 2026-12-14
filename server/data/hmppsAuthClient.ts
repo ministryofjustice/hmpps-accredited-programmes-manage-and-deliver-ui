@@ -26,6 +26,7 @@ function getSystemClientTokenFromHmppsAuth(username?: string): Promise<superagen
 
   return superagent
     .post(`${hmppsAuthUrl}/oauth/token`)
+    .redirects(0)
     .set('Authorization', clientToken)
     .set('content-type', 'application/x-www-form-urlencoded')
     .send(grantRequest)
