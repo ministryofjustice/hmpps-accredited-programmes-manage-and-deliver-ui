@@ -1,6 +1,7 @@
 const path = require('node:path')
 const { copy } = require('esbuild-plugin-copy')
 const { sassPlugin } = require('esbuild-sass-plugin')
+const { NodePackageImporter } = require('sass')
 const manifestPlugin = require('esbuild-plugin-manifest')
 const { globSync } = require('node:fs')
 const { buildNotificationPlugin, cleanPlugin } = require('./utils')
@@ -41,6 +42,7 @@ const getAssetsConfig = buildConfig => ({
     sassPlugin({
       quietDeps: true,
       loadPaths: [process.cwd(), path.join(process.cwd(), 'node_modules')],
+      importers: [new NodePackageImporter()],
     }),
     buildNotificationPlugin('Assets', buildConfig.isWatchMode),
   ],
