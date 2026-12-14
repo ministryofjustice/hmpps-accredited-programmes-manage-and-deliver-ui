@@ -1,4 +1,5 @@
 import { ReferralDetails } from '@manage-and-deliver-api'
+import { formatPersonName } from '../utils/utils'
 
 export default class UpdateReferralStatusPreGroupAttendancePresenter {
   constructor(
@@ -13,7 +14,7 @@ export default class UpdateReferralStatusPreGroupAttendancePresenter {
   }
 
   get heading(): string {
-    return `${this.details.personName} must attend their pre-group one-to-one to be On programme`
+    return `${formatPersonName(this.details.personName)} must attend their pre-group one-to-one to be On programme`
   }
 
   get groupSessionsAndAttendanceUri(): string {

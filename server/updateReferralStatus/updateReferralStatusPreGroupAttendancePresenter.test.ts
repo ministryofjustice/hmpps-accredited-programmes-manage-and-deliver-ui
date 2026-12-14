@@ -3,7 +3,7 @@ import UpdateReferralStatusPreGroupAttendancePresenter from './updateReferralSta
 
 describe('UpdateReferralStatusPreGroupAttendancePresenter', () => {
   it('provides the page title, personalised heading and group sessions URL', () => {
-    const details = referralDetailsFactory.build({ personName: 'Alex River' })
+    const details = referralDetailsFactory.build({ personName: { forename: 'Alex', surname: 'River' } })
     const presenter = new UpdateReferralStatusPreGroupAttendancePresenter(details, 'group-123', '/back', '/cancel')
 
     expect(presenter.pageTitle).toEqual('Record pre-group attendance')

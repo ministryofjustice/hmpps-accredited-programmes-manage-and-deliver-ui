@@ -220,6 +220,7 @@ describe('Update Referral Status Controller', () => {
         currentGroupDetails: {
           currentlyAllocatedGroupCode: 'Building Choices 1',
           currentlyAllocatedGroupId: groupId,
+          attendanceHistories: [],
         },
       })
 
@@ -228,7 +229,7 @@ describe('Update Referral Status Controller', () => {
         .expect(200)
         .expect(res => {
           expect(res.text).toContain(
-            `${referralDetails.personName} must attend their pre-group one-to-one to be On programme`,
+            `${formatPersonName(referralDetails.personName)} must attend their pre-group one-to-one to be On programme`,
           )
           expect(res.text).toContain(
             'Go to group Building Choices 1 to schedule a pre-group one-to-one or record attendance.',
@@ -260,6 +261,7 @@ describe('Update Referral Status Controller', () => {
         currentGroupDetails: {
           currentlyAllocatedGroupCode: 'Building Choices 1',
           currentlyAllocatedGroupId: randomUUID(),
+          attendanceHistories: [],
         },
       })
 
