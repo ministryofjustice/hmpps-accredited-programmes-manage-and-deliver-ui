@@ -49,6 +49,7 @@ import {
   ReferralMotivationBackgroundAndNonAssociations,
   ReferralStatusHistory,
   ReferralStatusTransitions,
+  ReferralWithStatusHistory,
   Relationships,
   RemoveFromGroupReferralStatusTransitions,
   RemoveFromGroupRequest,
@@ -418,6 +419,14 @@ export default class AccreditedProgrammesManageAndDeliverService implements IAcc
     })) as ReferralStatusHistory[]
   }
 
+  async getStatusHistoryByCrn(username: ExpressUsername, crn: string): Promise<ReferralWithStatusHistory[]> {
+    const restClient = await this.createRestClientFromUsername(username)
+    return (await restClient.get({
+      path: `/crn/${crn}/status-history`,
+      headers: { Accept: 'application/json' },
+    })) as ReferralWithStatusHistory[]
+  }
+
   async getPniScore(username: ExpressUsername, crn: string): Promise<PniScore> {
     const restClient = await this.createRestClientFromUsername(username)
     return (await restClient.get({
@@ -557,13 +566,15 @@ export default class AccreditedProgrammesManageAndDeliverService implements IAcc
     referralId: string,
     groupId: string,
     additionalDetails?: string,
+    previouslyOnProgramme?: boolean,
   ): Promise<AllocateToGroupResponse> {
     const restClient = await this.createRestClientFromUsername(username)
-    const data: AllocateToGroupRequest = { additionalDetails }
+    const data: AllocateToGroupRequest = { additionalDetails: additionalDetails ?? '' }
     return restClient.post({
       path: `/group/${groupId}/allocate/${referralId}`,
       headers: { Accept: 'application/json' },
       data,
+      query: previouslyOnProgramme ? { previouslyOnProgramme: true } : undefined,
     })
   }
 

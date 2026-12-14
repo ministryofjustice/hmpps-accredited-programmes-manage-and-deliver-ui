@@ -10,6 +10,7 @@ export default class AddToGroupPresenter {
     },
     private readonly backLink: string,
     private readonly validationError: FormValidationError | null = null,
+    private readonly hasMovedOnFromOnProgrammeWithinThirteenWeeks?: boolean,
   ) {}
 
   get pageTitle(): string {
@@ -20,6 +21,9 @@ export default class AddToGroupPresenter {
     return {
       pageHeading: this.groupManagementData.groupCode,
       questionText: `Add ${this.groupManagementData.personName} to this group?`,
+      hintText: this.hasMovedOnFromOnProgrammeWithinThirteenWeeks
+        ? 'Once you add someone to a group, their referral status will change to On programme in the case list and in NDelius.'
+        : 'Once you add someone to a group, their referral status will change to Scheduled in the case list and in NDelius.',
     }
   }
 

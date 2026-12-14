@@ -118,6 +118,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/queue-admin/retry-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['retryDlqMessages']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/queue-admin/retry-all-dlqs': {
     parameters: {
       query?: never
@@ -143,6 +159,22 @@ export interface paths {
     }
     get?: never
     put: operations['purgeQueue']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/queue-admin/delete-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['deleteDlqMessages']
     post?: never
     delete?: never
     options?: never
@@ -228,54 +260,6 @@ export interface paths {
      *           |Referrals are left untouched when no specific Building Choices Requirement or Licence condition data is found in nDelius.
      */
     put: operations['resolveReferralEventNumbers']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/admin/referrals/person-names': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Updates the structured personal names for referrals
-     * @description For the specified Referrals, re-fetch the
-     *           |structured personal names from nDelius.
-     *           |
-     *           |If ID list in the request is empty or not specified,
-     *           |all referrals with missing structured personal names will be updated.
-     */
-    put: operations['updateReferralStructuredName']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/admin/facilitators/person-names': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Updates the structured personal names for facilitators
-     * @description For the specified Facilitators, re-fetch the
-     *           |structured personal names from nDelius.
-     *           |
-     *           |If ID list in the request is empty or not specified,
-     *           |all facilitators with missing structured personal names will be updated.
-     */
-    put: operations['updateFacilitatorStructuredName']
     post?: never
     delete?: never
     options?: never
@@ -390,8 +374,8 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Schedule a session (one-to-one, or catch ups) for group members
-     * @description Schedule a session for members of a programme group. This endpoint allows facilitators to schedule individual sessions that must be coordinated across multiple group members.
+     * Schedule a session (one-to-one, group, or catch ups) for group members
+     * @description Schedule a session for members of a programme group. This endpoint allows facilitators to schedule individual or group sessions that must be coordinated across multiple group members.
      */
     post: operations['scheduleSession']
     delete?: never
@@ -509,6 +493,34 @@ export interface paths {
      *           |nDelius status.
      */
     post: operations['updateReferralStatus']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/referral/create-referral': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Recreate missing referral
+     * @description Create the specified missing referral from the Find and Refer referral details.
+     *           |
+     *           |This is useful when a referral may have been deleted by accident or is missing from our db from the IM migration.
+     *           |It uses the same process as a referral created from a domain event, so personal details, sentence details, cohort,
+     *           |LDC status and reporting location are all fetched from nDelius and OASys.
+     *           |
+     *           |If a referral already exists for the CRN, sourced from reference and sourced from type, a 409 is returned.
+     *           |
+     *           |Please note the person reference type must be CRN and the CRN must exist in nDelius or this will not work.
+     */
+    post: operations['createMissingReferral']
     delete?: never
     options?: never
     head?: never
@@ -908,6 +920,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/referral/{referralId}/start-data': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Retrieve start data for a referral
+     * @description Returns the actual start date for a given referral, derived from the first attended pre-group one-to-one session. Secured with a read-only role for use by external services.
+     */
+    get: operations['getStartData']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/referral/{referralId}/completion-data': {
     parameters: {
       query?: never
@@ -920,6 +952,23 @@ export interface paths {
      * @description Returns completion data for a given referral. Secured with a read-only role for use by external services.
      */
     get: operations['getCompletionData']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/referral/{crn}/latest-status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Retrieve the latest on-programme status for a referral */
+    get: operations['getOnProgrammeStatusForReferral']
     put?: never
     post?: never
     delete?: never
@@ -1035,6 +1084,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/queue-admin/search-dlq-messages/{dlqName}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['searchDlqMessages']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/queue-admin/get-dlq-messages/{dlqName}': {
     parameters: {
       query?: never
@@ -1130,6 +1195,23 @@ export interface paths {
     }
     /** Retrieve the current user's region information */
     get: operations['getCurrentUserRegion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/crn/{crn}/status-history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Retrieve all referrals with their complete status history for a CRN */
+    get: operations['getReferralsWithStatusHistoryByCrn']
     put?: never
     post?: never
     delete?: never
@@ -1770,7 +1852,7 @@ export interface components {
       /** @description The end time of the session */
       sessionEndTime?: components['schemas']['SessionTime'] | null
       /**
-       * @description Whether to reschedule other sessions
+       * @description Whether to reschedule the sessions after this one. Only applies to main group sessions.
        * @example true
        */
       rescheduleOtherSessions: boolean
@@ -1928,9 +2010,32 @@ export interface components {
       /** Format: int32 */
       messagesFoundCount: number
     }
+    RetryDlqMessagesBody: {
+      messageIds: string[]
+    }
+    RetryDlqMessagesResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesRetriedCount: number
+      retriedMessageIds: string[]
+      notFoundMessageIds: string[]
+    }
     PurgeQueueResult: {
       /** Format: int32 */
       messagesFoundCount: number
+    }
+    DeleteDlqMessagesBody: {
+      messageIds: string[]
+    }
+    DeleteDlqMessagesResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesDeletedCount: number
+      deletedMessageIds: string[]
+      notFoundMessageIds: string[]
+      failedMessageIds: string[]
     }
     /** @description Response returned when a programme group is updated */
     UpdateGroupResponse: {
@@ -2133,23 +2238,6 @@ export interface components {
       otherDetails?: string | null
       availabilities: components['schemas']['DailyAvailabilityModel'][]
     }
-    /**
-     * @description IDs of the Facilitators to update.
-     *             |If IDs empty or not specified, all facilitators with missing structured personal names will be updated.
-     */
-    UpdatePersonNameRequest: {
-      /**
-       * @description List of IDs to update structured person names for.
-       *           |If empty, will trigger re-updating for all objects in the database that have blank structured person names.
-       * @example [981421e1-0242-4cde-92a2-44c737077f86, af2e88f7-8a89-4a01-b52a-5d7e6805f605]
-       */
-      ids: string[]
-    }
-    RefreshPersonalDetailsResult: {
-      successIds: string[]
-      notFoundIds: string[]
-      failureIds: string[]
-    }
     /** @description Attendance for a session */
     SessionAttendance: {
       /** @description List of attendees for a session */
@@ -2171,6 +2259,8 @@ export interface components {
       outcomeCode: 'ATTC' | 'AFTC' | 'UAAB'
       /** @description Session notes for the attendee */
       sessionNotes?: string | null
+      /** @description Additional details for the attendee */
+      additionalDetails?: string | null
     }
     /** @description Does the person associated with the referral have LDC needs. */
     UpdateLdc: {
@@ -2425,6 +2515,55 @@ export interface components {
        */
       message: string
     }
+    /** @description Full details of the Referral */
+    FindAndReferReferralDetails: {
+      /**
+       * @description The type of intervention
+       * @example ACP
+       * @enum {string}
+       */
+      interventionType: 'SI' | 'ACP' | 'CRS' | 'TOOLKITS'
+      /** @description The name of the intervention */
+      interventionName: string
+      /** @description The person reference (CRN or NOMS number, see personReferencType) */
+      personReference: string
+      /**
+       * @description The type of person reference, detailed in personReference
+       * @enum {string}
+       */
+      personReferenceType: 'CRN' | 'NOMS'
+      /**
+       * Format: uuid
+       * @description The unique identifier for this referral
+       */
+      referralId: string
+      /**
+       * @description The setting where the intervention will take place
+       * @example COMMUNITY
+       * @enum {string}
+       */
+      setting: 'COMMUNITY' | 'CUSTODY' | 'REMAND' | 'PRE_RELEASE'
+      /**
+       * @description What was the up-stream event that caused this Referral to be automatically created
+       * @example requirement
+       * @enum {string}
+       */
+      sourcedFromReferenceType: 'REQUIREMENT' | 'LICENCE_CONDITION'
+      /**
+       * @description A unique identifier pointing to the licence or requirement
+       * @example abc-123
+       */
+      sourcedFromReference: string
+      /**
+       * Format: int32
+       * @description The event number from the source system, starts at 1.
+       */
+      eventNumber: number
+    }
+    CreateReferralResponse: {
+      /** Format: uuid */
+      referralId: string
+    }
     /** @description IDs of the Referrals to process.  Use "*" in the list to process all referrals. */
     PopulatePersonalDetailsRequest: {
       /**
@@ -2642,61 +2781,61 @@ export interface components {
        * @example Medium
        * @enum {string|null}
        */
-      riskPrisonersCustody?: 'Low' | 'Medium' | 'High' | null
+      riskPrisonersCustody?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards staff in Custody
        * @example Medium
        * @enum {string|null}
        */
-      riskStaffCustody?: 'Low' | 'Medium' | 'High' | null
+      riskStaffCustody?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards known adult in Custody
        * @example Medium
        * @enum {string|null}
        */
-      riskKnownAdultCustody?: 'Low' | 'Medium' | 'High' | null
+      riskKnownAdultCustody?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards public in Custody
        * @example Medium
        * @enum {string|null}
        */
-      riskPublicCustody?: 'Low' | 'Medium' | 'High' | null
+      riskPublicCustody?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards children in Custody
        * @example Medium
        * @enum {string|null}
        */
-      riskChildrenCustody?: 'Low' | 'Medium' | 'High' | null
+      riskChildrenCustody?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards staff in Community
        * @example Medium
        * @enum {string|null}
        */
-      riskStaffCommunity?: 'Low' | 'Medium' | 'High' | null
+      riskStaffCommunity?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards known adults in Community
        * @example Medium
        * @enum {string|null}
        */
-      riskKnownAdultCommunity?: 'Low' | 'Medium' | 'High' | null
+      riskKnownAdultCommunity?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards the public in Community
        * @example Medium
        * @enum {string|null}
        */
-      riskPublicCommunity?: 'Low' | 'Medium' | 'High' | null
+      riskPublicCommunity?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk towards children in Community
        * @example Medium
        * @enum {string|null}
        */
-      riskChildrenCommunity?: 'Low' | 'Medium' | 'High' | null
+      riskChildrenCommunity?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
       /**
        * @description Risk of Serious Harm level
        * @example Low
        * @enum {string|null}
        */
-      overallRoshLevel?: 'Low' | 'Medium' | 'High' | null
+      overallRoshLevel?: 'Low' | 'Medium' | 'High' | 'Very High' | 'Not Applicable' | null
     }
     Score: {
       /**
@@ -2973,16 +3112,18 @@ export interface components {
        * @enum {string}
        */
       newStatus:
-        | 'AWAITING_ALLOCATION'
         | 'AWAITING_ASSESSMENT'
-        | 'BREACH'
-        | 'ON_HOLD'
-        | 'ON_PROGRAMME'
-        | 'PROGRAMME_COMPLETE'
+        | 'AWAITING_ALLOCATION'
+        | 'SUITABLE_BUT_NOT_READY'
+        | 'DEPRIORITISED'
         | 'RECALL'
         | 'RETURN_TO_COURT'
         | 'SCHEDULED'
-        | 'SUITABLE_BUT_NOT_READY'
+        | 'ON_HOLD'
+        | 'ON_PROGRAMME'
+        | 'PROGRAMME_COMPLETE'
+        | 'BREACH'
+        | 'DEFERRED'
         | 'WITHDRAWN'
       /**
        * @description The type of entity from which this status change was sourced
@@ -2994,12 +3135,33 @@ export interface components {
        * @description The ID of the entity from which this status change was sourced
        */
       sourcedFromEntityId: number
+      /**
+       * Format: int32
+       * @description The event number associated with the requirement/licence condition for this referral
+       */
+      eventNumber: number
       /** @description Optional notes associated with the status change */
       notes?: string | null
       /** @description A human-readable description of the status change */
       description: string
       /** @description Username of the person who made the status update */
       username: string
+    }
+    /** @description Start data for a referral */
+    ReferralStartData: {
+      /** @description The ID of the requirement or licence-condition associated with this referral */
+      licReqId: string
+      /**
+       * Format: date-time
+       * @description The date and time of the first attended pre-group one-to-one session. This should be used as the 'Actual Start Date' for the requirement/licence condition
+       * @example 2025-04-01T09:30:00.000Z
+       */
+      licReqStartedAt: string
+      /**
+       * @description The type of entity from which this status change was sourced
+       * @enum {string}
+       */
+      sourcedFromEntityType: 'REQUIREMENT' | 'LICENCE_CONDITION'
     }
     /** @description Completion data for a referral */
     ReferralCompletionData: {
@@ -3016,6 +3178,45 @@ export interface components {
        * @enum {string}
        */
       sourcedFromEntityType: 'REQUIREMENT' | 'LICENCE_CONDITION'
+    }
+    ReferralOnProgrammeStatus: {
+      /**
+       * Format: uuid
+       * @description The unique id of this referral.
+       * @example c98151f4-4081-4c65-9f98-54e63a328c8d
+       */
+      referralId: string
+      /**
+       * @description The crn associated with this referral.
+       * @example X933590
+       */
+      crn: string
+      /**
+       * @description The type of sentence.
+       * @example ORA community order
+       * @enum {string|null}
+       */
+      sentenceType?: 'REQUIREMENT' | 'LICENCE_CONDITION' | null
+      /**
+       * @description Event ID of the referral
+       * @example 2500828798
+       */
+      eventId: string | null
+      /**
+       * Format: int32
+       * @description The event number from the source system, starts at 1.
+       */
+      eventNumber: number | null
+      /**
+       * @description The display name of the Referral's current Status
+       * @example Awaiting assessment
+       */
+      currentStatus: string
+      /**
+       * @description Indicates if the referral is currently on a programme
+       * @example true
+       */
+      isOnProgramme: boolean
     }
     ReferralDetails: {
       /**
@@ -3271,6 +3472,7 @@ export interface components {
       staff: components['schemas']['RequirementStaff']
       team: components['schemas']['CodeDescription']
       probationDeliveryUnit: components['schemas']['NDeliusApiProbationDeliveryUnit']
+      region: components['schemas']['CodeDescription']
       officeLocations: components['schemas']['CodeDescription'][]
     }
     RequirementStaff: {
@@ -3298,6 +3500,15 @@ export interface components {
         [key: string]: unknown
       }
       messageId: string
+      /** Format: int32 */
+      approximateReceiveCount?: number | null
+    }
+    SearchDlqResult: {
+      /** Format: int32 */
+      messagesFoundCount: number
+      /** Format: int32 */
+      messagesReturnedCount: number
+      messages: components['schemas']['DlqMessage'][]
     }
     GetDlqResult: {
       /** Format: int32 */
@@ -3678,6 +3889,94 @@ export interface components {
       /** @description Sex that the group is being run for. */
       sex?: components['schemas']['ProgrammeGroupSexEnum'] | null
     }
+    ReferralWithStatusHistory: {
+      /**
+       * Format: uuid
+       * @description The unique id of this referral.
+       * @example c98151f4-4081-4c65-9f98-54e63a328c8d
+       */
+      id: string
+      /**
+       * @description The name of the person associated with this referral.
+       * @example John Doe
+       */
+      personName: string
+      /**
+       * @description The CRN identifier of the person associated with this referral.
+       * @example X12345
+       */
+      crn: string
+      /**
+       * Format: date-time
+       * @description The date and time that this referral was created.
+       * @example 2025-07-09T10:15:30
+       */
+      createdAt: string
+      /** @description The complete status history for this referral, ordered chronologically. */
+      statusHistory: components['schemas']['ReferralStatusHistory'][]
+    }
+    /** @description Session attendance information */
+    AttendanceHistorySession: {
+      /**
+       * Format: uuid
+       * @description The unique identifier of the session
+       * @example a1b2c3d4-e5f6-7890-abcd-ef1234567890
+       */
+      sessionId: string
+      /**
+       * @description The name of the session
+       * @example Pre-group one-to-one
+       */
+      sessionName: string
+      /**
+       * @description The group code for the session
+       * @example abc123
+       */
+      groupCode: string
+      /** @description The name of the person */
+      popName: components['schemas']['PersonName']
+      /**
+       * Format: uuid
+       * @description The group id for the session
+       * @example a1b2c3d4-e5f6-7890-abcd-ef1234567890
+       */
+      groupId?: string | null
+      /**
+       * @description The date of the session
+       * @example 11 July 2025
+       */
+      date: string
+      /**
+       * Format: date-time
+       * @description The unformatted date of the session for sorting
+       */
+      unformattedDate: string
+      /**
+       * @description The time range of the session
+       * @example 10:30am to 11am
+       */
+      time: string
+      /**
+       * @description The time range of the session with special times capitalised
+       * @example Midday to 2pm
+       */
+      timeWithCapitalisedMidday: string
+      /**
+       * @description The attendance status for the session
+       * @example Attended
+       */
+      attendanceStatus: string
+      /**
+       * @description Whether session notes exist for this attendance
+       * @example true
+       */
+      hasNotes: boolean
+      /**
+       * @description Whether the session is a catch-up session
+       * @example true
+       */
+      isCatchup: boolean
+    }
     CurrentGroupDetails: {
       /**
        * @description The code of the currently allocated group
@@ -3690,6 +3989,8 @@ export interface components {
        * @example c98151f4-4081-4c65-9f98-54e63a328c8d
        */
       currentlyAllocatedGroupId?: string | null
+      /** @description List of attendance history information */
+      attendanceHistories: components['schemas']['AttendanceHistorySession'][]
     }
     /** @description Form data for the update status form in the M&D UI */
     CurrentStatus: {
@@ -4113,68 +4414,6 @@ export interface components {
       /** @description List of sessions with attendance information */
       attendanceHistory: components['schemas']['AttendanceHistorySession'][]
     }
-    /** @description Session attendance information */
-    AttendanceHistorySession: {
-      /**
-       * Format: uuid
-       * @description The unique identifier of the session
-       * @example a1b2c3d4-e5f6-7890-abcd-ef1234567890
-       */
-      sessionId: string
-      /**
-       * @description The name of the session
-       * @example Pre-group one-to-one
-       */
-      sessionName: string
-      /**
-       * @description The group code for the session
-       * @example abc123
-       */
-      groupCode: string
-      /** @description The name of the person */
-      popName: components['schemas']['PersonName']
-      /**
-       * Format: uuid
-       * @description The group id for the session
-       * @example a1b2c3d4-e5f6-7890-abcd-ef1234567890
-       */
-      groupId?: string | null
-      /**
-       * @description The date of the session
-       * @example 11 July 2025
-       */
-      date: string
-      /**
-       * Format: date-time
-       * @description The unformatted date of the session for sorting
-       */
-      unformattedDate: string
-      /**
-       * @description The time range of the session
-       * @example 10:30am to 11am
-       */
-      time: string
-      /**
-       * @description The time range of the session with special times capitalised
-       * @example Midday to 2pm
-       */
-      timeWithCapitalisedMidday: string
-      /**
-       * @description The attendance status for the session
-       * @example Attended
-       */
-      attendanceStatus: string
-      /**
-       * @description Whether session notes exist for this attendance
-       * @example true
-       */
-      hasNotes: boolean
-      /**
-       * @description Whether the session is a catch-up session
-       * @example true
-       */
-      isCatchup: boolean
-    }
     /** @description A delivery location (i.e. Office) with value and label, formatted for the UI */
     DeliveryLocationOption: {
       /**
@@ -4490,7 +4729,7 @@ export interface components {
        * @description Object containing the start date text
        * @example Estimated date of Getting started one-to-ones: Thursday 21 May 2026
        */
-      startDateText: components['schemas']['StartDateText']
+      startDateText?: components['schemas']['StartDateText'] | null
       /**
        * @description The text to display on the schedule button
        * @example Schedule a Getting started session
@@ -4752,9 +4991,9 @@ export interface components {
       groupMembers: components['schemas']['GroupMember'][]
       /**
        * Format: date
-       * @description Suggested date for the next one to one session
+       * @description Suggested date for the next one to one session, or null when the group has no sessions to suggest it from
        */
-      suggestedDate: string
+      suggestedDate?: string | null
     }
     /** @description Response model for the edit treatment managers and facilitators page */
     GroupTreatmentManagerAndFacilitatorDetails: {
@@ -5041,13 +5280,13 @@ export interface operations {
           'application/json': components['schemas']['EditSessionDateAndTimeResponse']
         }
       }
-      /** @description The session duration cannot be longer than originally scheduled. Change the start or end time. */
+      /** @description Bad Request */
       400: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['ErrorResponse']
+          '*/*': components['schemas']['ErrorResponse']
         }
       }
       /** @description Unauthorized */
@@ -5358,6 +5597,41 @@ export interface operations {
       }
     }
   }
+  retryDlqMessages: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RetryDlqMessagesBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RetryDlqMessagesResult']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   retryAllDlqs: {
     parameters: {
       query?: never
@@ -5405,6 +5679,41 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['PurgeQueueResult']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  deleteDlqMessages: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteDlqMessagesBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeleteDlqMessagesResult']
         }
       }
       /** @description Bad Request */
@@ -5686,90 +5995,6 @@ export interface operations {
         content?: never
       }
       /** @description Invalid request format */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  updateReferralStructuredName: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdatePersonNameRequest']
-      }
-    }
-    responses: {
-      /** @description Update started (not completed, process is async) */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['RefreshPersonalDetailsResult']
-        }
-      }
-      /** @description Invalid request format or invalid UUID format */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  updateFacilitatorStructuredName: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdatePersonNameRequest']
-      }
-    }
-    responses: {
-      /** @description Update started (not completed, process is async) */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          '*/*': components['schemas']['RefreshPersonalDetailsResult']
-        }
-      }
-      /** @description Invalid request format or invalid UUID format */
       400: {
         headers: {
           [name: string]: unknown
@@ -6476,6 +6701,57 @@ export interface operations {
       }
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  createMissingReferral: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FindAndReferReferralDetails']
+      }
+    }
+    responses: {
+      /** @description Referral created successfully */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CreateReferralResponse']
+        }
+      }
+      /** @description Invalid request format or person reference type is not CRN */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description The referral already exists */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -7685,6 +7961,65 @@ export interface operations {
       }
     }
   }
+  getStartData: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The id (UUID) of a referral */
+        referralId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Start data for the referral */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ReferralStartData']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description The request was unauthorised */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden. The client is not authorised to access this referral. */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description The referral does not exist, or has no recorded actual start date */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   getCompletionData: {
     parameters: {
       query?: never
@@ -7740,6 +8075,65 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  getOnProgrammeStatusForReferral: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The crn of a referral */
+        crn: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The referral on-programme status */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReferralOnProgrammeStatus']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorised */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description The referral does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
         }
       }
     }
@@ -8098,6 +8492,40 @@ export interface operations {
       }
     }
   }
+  searchDlqMessages: {
+    parameters: {
+      query?: {
+        filter?: string
+        maxMessages?: number
+      }
+      header?: never
+      path: {
+        dlqName: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['SearchDlqResult']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
   getDlqMessages: {
     parameters: {
       query?: {
@@ -8352,6 +8780,65 @@ export interface operations {
         }
       }
       /** @description The user does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  getReferralsWithStatusHistoryByCrn: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The CRN of a person */
+        crn: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description List of referrals with their status history */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReferralWithStatusHistory'][]
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Unauthorised */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+      /** @description No referrals found for this CRN */
       404: {
         headers: {
           [name: string]: unknown
@@ -9145,10 +9632,10 @@ export interface operations {
         pageable: components['schemas']['Pageable']
         /** @description Filter by the unique group code */
         groupCode?: string
-        /** @description Filter by the cohort of the group Eg: 'Sexual Offence' or 'General Offence LDC */
-        cohort?: string
-        /** @description Filter by the sex that the group is being run for: 'Male', 'Female' or 'Mixed' */
-        sex?: string
+        /** @description Filter by any selected cohort of the group, e.g. 'Sexual offence' or 'General offence LDC' */
+        cohort?: string[]
+        /** @description Filter by any selected sex that the group is being run for: 'MALE', 'FEMALE' or 'MIXED' */
+        sex?: string[]
         requestParams: components['schemas']['MultiValueMapStringString']
       }
       header?: never
@@ -9212,9 +9699,9 @@ export interface operations {
       query: {
         pageable: components['schemas']['Pageable']
         /** @description Filter by the sex of the person in the referral */
-        sex?: string
+        sex?: string[]
         /** @description Filter by the cohort of the referral Eg: 'Sexual Offence' or 'General Offence LDC */
-        cohort?: string
+        cohort?: string[]
         /** @description Search by the name or the CRN of the offender in the referral */
         nameOrCRN?: string
         requestParams: components['schemas']['MultiValueMapStringString']
