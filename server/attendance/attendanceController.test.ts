@@ -4,6 +4,7 @@ import { SessionData } from 'express-session'
 import request from 'supertest'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import TestUtils from '../testutils/testUtils'
+import attendanceHistoryResponseFactory from '../testutils/factories/attendanceHistoryResponseFactory'
 import recordSessionAttendanceFactory from '../testutils/factories/recordSessionAttendanceFactory'
 import { convertToUrlFriendlyKebabCase, formatPersonName } from '../utils/utils'
 
@@ -26,6 +27,9 @@ afterEach(() => {
 beforeEach(() => {
   const sessionData: Partial<SessionData> = {}
   app = TestUtils.createTestAppWithSession(sessionData, { accreditedProgrammesManageAndDeliverService })
+  accreditedProgrammesManageAndDeliverService.getAttendanceHistory.mockResolvedValue(
+    attendanceHistoryResponseFactory.build({ attendanceHistory: [] }),
+  )
 })
 
 describe('showRecordAttendancePages', () => {
@@ -596,6 +600,8 @@ describe('showRecordAttendancePages', () => {
       ['AFTC', 'UAAB', 'Submit'],
       ['UAAB', 'AFTC', 'Submit'],
       ['AFTC', 'ATTC', 'Continue'],
+      ['ATTC', 'AFTC', 'Continue'],
+      ['ATTC', 'UAAB', 'Continue'],
     ] as const)('shows %s to %s as %s on the notes page', async (previousCode, selectedCode, buttonText) => {
       app = TestUtils.createTestAppWithSession(
         { editSessionAttendance: { referralIds: ['referral1'], source: 'edit-session' } },
@@ -645,6 +651,63 @@ describe('showRecordAttendancePages', () => {
           { attendees: [attendee] },
         )
       }
+    })
+
+    it('does not start a status change when another attended pre-group catch-up session exists in the group', async () => {
+      app = TestUtils.createTestAppWithSession(
+        {
+          editSessionAttendance: {
+            referralIds: ['referral1'],
+            source: 'edit-session',
+            attendees: [{ referralId: 'referral1', outcomeCode: 'AFTC', sessionNotes: '' }],
+          },
+        },
+        { accreditedProgrammesManageAndDeliverService },
+      )
+
+      const bffData = recordSessionAttendanceFactory.build({ sessionModule: 'Pre-group one-to-one' })
+      bffData.people = [
+        {
+          ...bffData.people[0],
+          referralId: 'referral1',
+          name: { forename: 'Alice', surname: 'Brown' },
+          attendance: { text: 'Attended', code: 'ATTC' },
+        },
+      ]
+      accreditedProgrammesManageAndDeliverService.getRecordAttendanceBffData.mockResolvedValue(bffData)
+
+      const attendanceHistory = attendanceHistoryResponseFactory.build()
+      const attendedSession = attendanceHistory.attendanceHistory[0]
+      attendanceHistory.attendanceHistory = [
+        {
+          ...attendedSession,
+          sessionId: '6789',
+          groupId: '111',
+        },
+        {
+          ...attendedSession,
+          sessionId: 'another-session',
+          groupId: '111',
+          isCatchup: true,
+        },
+      ]
+      accreditedProgrammesManageAndDeliverService.getAttendanceHistory.mockResolvedValue(attendanceHistory)
+      accreditedProgrammesManageAndDeliverService.createSessionAttendance.mockResolvedValue({
+        attendees: [{ referralId: 'referral1', outcomeCode: 'AFTC', sessionNotes: 'Updated notes' }],
+      })
+
+      await request(app)
+        .post('/111/6789/referral/referral1/pre-group-one-to-one-session-notes')
+        .type('form')
+        .send({ 'record-session-attendance-notes': 'Updated notes' })
+        .expect(302)
+        .expect('Location', '/111/6789/edit-session?message=Attendance+recorded+for+Alice+Brown.')
+
+      expect(accreditedProgrammesManageAndDeliverService.getAttendanceHistory).toHaveBeenCalledWith(
+        'user1',
+        'referral1',
+      )
+      expect(accreditedProgrammesManageAndDeliverService.createSessionAttendance).toHaveBeenCalled()
     })
   })
 

@@ -180,11 +180,20 @@ export default class AttendanceController extends BaseController {
     const isSwitchBetweenNonCompliantOutcomes =
       (previousAttendanceCode === 'AFTC' && selectedAttendanceCode === 'UAAB') ||
       (previousAttendanceCode === 'UAAB' && selectedAttendanceCode === 'AFTC')
+    const isChangingFromAttendedToNonCompliant =
+      previousAttendanceCode === 'ATTC' && (selectedAttendanceCode === 'AFTC' || selectedAttendanceCode === 'UAAB')
+    const hasAnotherAttendedPreGroupOneToOneSession =
+      isLastReferral &&
+      attendees.length === 1 &&
+      this.isPreGroupOneToOneSession(recordAttendanceBffData) &&
+      isChangingFromAttendedToNonCompliant &&
+      (await this.hasAnotherAttendedPreGroupOneToOneSession(username, referralId, groupId, sessionId))
     const shouldConfirmStatusChange =
       isLastReferral &&
       attendees.length === 1 &&
       this.isPreGroupOneToOneSession(recordAttendanceBffData) &&
       !isSwitchBetweenNonCompliantOutcomes &&
+      !hasAnotherAttendedPreGroupOneToOneSession &&
       (selectedAttendanceCode === 'ATTC' ||
         (!!previousAttendanceCode && (selectedAttendanceCode === 'AFTC' || selectedAttendanceCode === 'UAAB')))
 
@@ -375,10 +384,35 @@ export default class AttendanceController extends BaseController {
   }
 
   private isPreGroupOneToOneSession(recordAttendanceBffData: RecordSessionAttendance): boolean {
-    const normalise = (value: string | undefined): string => (value ?? '').toLowerCase().replace(/[-\s]+/g, ' ')
-    const haystack = `${normalise(recordAttendanceBffData.sessionModule)} ${normalise(recordAttendanceBffData.sessionTitle)}`
+    const sessionName = `${recordAttendanceBffData.sessionModule} ${recordAttendanceBffData.sessionTitle ?? ''}`
+    return this.isPreGroupOneToOneSessionName(sessionName)
+  }
 
-    return haystack.includes('pre group one to one')
+  private isPreGroupOneToOneSessionName(sessionName: string): boolean {
+    return sessionName
+      .toLowerCase()
+      .replace(/[-\s]+/g, ' ')
+      .includes('pre group one to one')
+  }
+
+  private async hasAnotherAttendedPreGroupOneToOneSession(
+    username: Express.User['username'],
+    referralId: string,
+    groupId: string,
+    sessionId: string,
+  ): Promise<boolean> {
+    const { attendanceHistory } = await this.accreditedProgrammesManageAndDeliverService.getAttendanceHistory(
+      username,
+      referralId,
+    )
+
+    return attendanceHistory.some(
+      session =>
+        session.sessionId !== sessionId &&
+        session.groupId === groupId &&
+        this.isPreGroupOneToOneSessionName(session.sessionName) &&
+        ['attended', 'attended - complied'].includes(session.attendanceStatus.toLowerCase()),
+    )
   }
 
   private resolveOutcomeCodeFromPerson(
