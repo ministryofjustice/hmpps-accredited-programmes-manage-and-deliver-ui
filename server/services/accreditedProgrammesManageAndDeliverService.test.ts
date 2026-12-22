@@ -4,6 +4,14 @@ import RestClient from '../data/restClient'
 import AccreditedProgrammesManageAndDeliverService from './accreditedProgrammesManageAndDeliverService'
 
 describe('updateSessionFacilitators', () => {
+  beforeAll(() => {
+    if (!nock.isActive()) nock.activate()
+  })
+
+  afterAll(() => {
+    nock.restore()
+  })
+
   it('accepts a 204 response without a body', async () => {
     const restClient = new RestClient(
       'test API',

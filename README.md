@@ -47,16 +47,17 @@ The check is defined in
 
 ## Telemetry dependency compatibility
 
-The OpenTelemetry SDK used by Azure telemetry requires core v2. Keep the
-`@opentelemetry/core` override on the compatible v2 release until the SDK supports
-v3. Forcing core v3 causes the process to crash when HTTP instrumentation creates
-a span, including on Kubernetes probes.
+The OpenTelemetry SDK used by Azure telemetry and the Azure Monitor exporter both
+use `@opentelemetry/core` v3. Mixing core majors causes the process to crash when
+HTTP instrumentation creates a span, including on Kubernetes probes, so do not add
+a core v2 override or a dependency that pulls core v2 back in.
 
 Run `npm test -- --runInBand server/packageDependencies.test.ts` after telemetry
-dependency updates. This checks that the manifest pins core v2 and the lockfile
-resolves the same version. It reads JSON only; it does not start a subprocess,
-load telemetry modules or make network requests. It is a dependency guard, not
-an end-to-end probe test; verify `/ping` after deployment as well.
+dependency updates. This checks that every `@opentelemetry/core` in the lockfile is
+v3. It reads JSON only; it does not start a subprocess, load telemetry modules or
+make network requests. It is a dependency guard, not an end-to-end probe test;
+verify `/ping` after deployment as well. `server/utils/azureTelemetry.test.ts`
+covers exporting a span to Azure Monitor.
 
 ## PDS footer
 
