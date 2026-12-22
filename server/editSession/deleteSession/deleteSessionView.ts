@@ -1,5 +1,5 @@
 import DeleteSessionPresenter from './deleteSessionPresenter'
-import { RadiosArgs } from '../../utils/govukFrontendTypes'
+import { RadiosArgs, WarningTextArgs } from '../../utils/govukFrontendTypes'
 import ViewUtils from '../../utils/viewUtils'
 
 export default class DeleteSessionView {
@@ -32,6 +32,15 @@ export default class DeleteSessionView {
     }
   }
 
+  get attendanceWarning(): WarningTextArgs | null {
+    if (!this.presenter.showAttendanceWarning) return null
+
+    return {
+      text: 'This session has an attendance record or notes. If you delete it, this information cannot be recovered.',
+      iconFallbackText: 'Warning',
+    }
+  }
+
   get renderArgs(): [string, Record<string, unknown>] {
     return [
       'editSession/deleteSession/deleteSession',
@@ -40,6 +49,7 @@ export default class DeleteSessionView {
         pageTitle: this.presenter.pageTitle,
         backLinkArgs: this.presenter.backLinkArgs,
         radioArgs: this.radioArgs,
+        attendanceWarning: this.attendanceWarning,
         text: this.presenter.text,
         errorSummary: ViewUtils.govukErrorSummaryArgs(this.presenter.errorSummary),
       },

@@ -8,6 +8,7 @@ export default class DeleteSessionPresenter {
     readonly backUrl: string,
     readonly sessionDetails: Session,
     private readonly validationError: FormValidationError | null = null,
+    readonly showAttendanceWarning: boolean = false,
   ) {}
 
   get pageTitle(): string {
