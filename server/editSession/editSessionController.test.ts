@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { Express } from 'express'
 import { SessionData } from 'express-session'
+import { load } from 'cheerio'
 import request from 'supertest'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import editSessionAttendeesFactory from '../testutils/factories/editSessionAttendeesFactory'
@@ -10,6 +11,8 @@ import rescheduleSessionDetailsFactory from '../testutils/factories/rescheduleSe
 import GroupSessionDetailsFactory from '../testutils/factories/risksAndNeeds/groupSessionDetailsFactory'
 import SessionDetailsFactory from '../testutils/factories/sessionDetailsFactory'
 import TestUtils from '../testutils/testUtils'
+import { appWithAllRoutes, user as defaultUser } from '../routes/testutils/appSetup'
+import createUserToken from '../testutils/createUserToken'
 
 import sendAuditEvent from '../services/auditService'
 
@@ -511,13 +514,28 @@ describe('editSession', () => {
 })
 
 describe('deleteSession', () => {
+  const groupId = '12345'
+  const sessionId = '6789'
+  const adminRole = 'ROLE_ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN'
+  const appWithRoles = (authorities: string[]) =>
+    appWithAllRoutes({
+      services: { accreditedProgrammesManageAndDeliverService },
+      userSupplier: () => ({ ...defaultUser, token: createUserToken(authorities) }),
+      populateCurrentUser: true,
+    })
+
+  beforeEach(() => {
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: '2999-02-01T14:00:00', attendanceAndSessionNotes: [] }),
+    )
+  })
+
   it('should load delete session page and emit VIEW_DELETE_SESSION', async () => {
-    const groupId = '12345'
-    const sessionId = '6789'
     const sessionDetails = SessionDetailsFactory.build()
     accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(sessionDetails)
 
-    await request(app).get(`/${groupId}/${sessionId}/delete-session`).expect(200)
+    const response = await request(app).get(`/${groupId}/${sessionId}/delete-session`).expect(200)
+    expect(load(response.text)('.govuk-warning-text')).toHaveLength(0)
 
     expect(sendAuditEvent).toHaveBeenCalledWith(
       'VIEW_DELETE_SESSION',
@@ -530,8 +548,6 @@ describe('deleteSession', () => {
   })
 
   it('should delete session on POST and emit REMOVE_SESSION', async () => {
-    const groupId = '12345'
-    const sessionId = '6789'
     accreditedProgrammesManageAndDeliverService.deleteSession.mockResolvedValue('Deleted message')
 
     await request(app)
@@ -556,6 +572,139 @@ describe('deleteSession', () => {
       expect.anything(),
       expect.anything(),
     )
+  })
+
+  it.each([
+    ['past session with attendance, admin', '2020-02-01T14:00:00', [adminRole], true, true],
+    ['past session with attendance, non-admin', '2020-02-01T14:00:00', [], true, false],
+    ['past session without attendance, non-admin', '2020-02-01T14:00:00', [], false, false],
+    [
+      'past session with service access role only',
+      '2020-02-01T14:00:00',
+      ['ROLE_ACCREDITED_PROGRAMME_COMMUNITY_PROGRAMME_TEAM'],
+      false,
+      false,
+    ],
+    ['future session without attendance, non-admin', '2999-02-01T14:00:00', [], false, true],
+    ['future session with attendance, admin', '2999-02-01T14:00:00', [adminRole], true, false],
+    ['invalid end date, non-admin', 'invalid', [], false, false],
+  ])('applies deletion policy for %s', async (_label, unformattedEndDate, roles, hasAttendance, allowed) => {
+    const details = GroupSessionDetailsFactory.build({ unformattedEndDate })
+    if (!hasAttendance) details.attendanceAndSessionNotes = []
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(details)
+    accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(SessionDetailsFactory.build())
+    accreditedProgrammesManageAndDeliverService.deleteSession.mockResolvedValue('Deleted')
+    const roleApp = appWithRoles(roles)
+
+    const page = await request(roleApp).get(`/${groupId}/${sessionId}/edit-session`).expect(200)
+    expect(page.text.includes(`href="/${groupId}/${sessionId}/delete-session"`)).toBe(allowed)
+
+    await request(roleApp)
+      .get(`/${groupId}/${sessionId}/delete-session`)
+      .expect(allowed ? 200 : 302)
+      .expect(res => {
+        if (!allowed) expect(res.headers.location).toBe('/authError')
+      })
+
+    await request(roleApp)
+      .post(`/${groupId}/${sessionId}/delete-session`)
+      .type('form')
+      .send({ 'delete-session': 'yes' })
+      .expect(302)
+      .expect(
+        'Location',
+        allowed ? `/group/${groupId}/sessions-and-attendance?editSessionMessage=Deleted` : '/authError',
+      )
+
+    expect(accreditedProgrammesManageAndDeliverService.deleteSession).toHaveBeenCalledTimes(allowed ? 1 : 0)
+    if (!allowed)
+      expect(sendAuditEvent).not.toHaveBeenCalledWith(
+        'REMOVE_SESSION',
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+      )
+  })
+
+  it.each([
+    ['attendance without notes', '2020-02-01T14:00:00', 'Attended', '', true],
+    ['attendance with notes', '2020-02-01T14:00:00', 'Not attended', 'Some notes', true],
+    ['unconfirmed attendance with notes', '2020-02-01T14:00:00', 'To be confirmed', 'Some notes', false],
+    ['no attendance outcome', '2020-02-01T14:00:00', '', '', false],
+    ['future session without attendance', '2999-02-01T14:00:00', 'To be confirmed', '', false],
+  ])(
+    'shows the appropriate confirmation for %s',
+    async (_label, unformattedEndDate, attendance, notes, showWarning) => {
+      const details = GroupSessionDetailsFactory.build({ unformattedEndDate })
+      details.attendanceAndSessionNotes[0].attendance = attendance
+      details.attendanceAndSessionNotes[0].sessionNotes = notes
+      accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(details)
+      accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(SessionDetailsFactory.build())
+
+      const response = await request(appWithRoles([adminRole]))
+        .get(`/${groupId}/${sessionId}/delete-session`)
+        .expect(200)
+      const $ = load(response.text)
+      expect($('legend h1').text().trim()).toBe('Are you sure you want to delete this session?')
+      expect($('.govuk-hint').text().trim()).toBe('Any attendance record and session notes will also be deleted.')
+      expect(
+        $('input[name="delete-session"]')
+          .map((_, element) => $(element).val())
+          .get(),
+      ).toEqual(['yes', 'no'])
+      expect($('label[for="delete-session"]').text().trim()).toBe('Yes, delete session')
+      expect($('label[for="delete-session-2"]').text().trim()).toBe('No, return to session details')
+      const warning = $('.govuk-warning-text')
+      expect(warning.length).toBe(showWarning ? 1 : 0)
+      if (showWarning) {
+        expect(warning.text()).toContain(
+          'This session has an attendance record or notes. If you delete it, this information cannot be recovered.',
+        )
+        expect(warning.prev().find('.govuk-radios').length).toBe(1)
+        expect(warning.next().find('button').text().trim()).toBe('Submit')
+      }
+    },
+  )
+
+  it('shows the warning when any attendee has a recorded outcome', async () => {
+    const details = GroupSessionDetailsFactory.build({ unformattedEndDate: '2020-02-01T14:00:00' })
+    details.attendanceAndSessionNotes = [
+      { ...details.attendanceAndSessionNotes[0], attendance: 'To be confirmed' },
+      { ...details.attendanceAndSessionNotes[0], attendance: 'Attended', sessionNotes: '' },
+    ]
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(details)
+    accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(SessionDetailsFactory.build())
+
+    const response = await request(appWithRoles([adminRole]))
+      .get(`/${groupId}/${sessionId}/delete-session`)
+      .expect(200)
+    expect(load(response.text)('.govuk-warning-text')).toHaveLength(1)
+  })
+
+  it('retains the warning on validation errors and returns to session details when no is selected', async () => {
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: '2020-02-01T14:00:00' }),
+    )
+    accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(SessionDetailsFactory.build())
+    const adminApp = appWithRoles([adminRole])
+    await request(adminApp).get(`/${groupId}/${sessionId}/edit-session`).expect(200)
+
+    const response = await request(adminApp)
+      .post(`/${groupId}/${sessionId}/delete-session`)
+      .type('form')
+      .send({})
+      .expect(400)
+    expect(response.text).toContain('Select whether to delete the session or not')
+    expect(response.text).toContain('This session has an attendance record or notes.')
+
+    await request(adminApp)
+      .post(`/${groupId}/${sessionId}/delete-session`)
+      .type('form')
+      .send({ 'delete-session': 'no' })
+      .expect(302)
+      .expect('Location', `/${groupId}/${sessionId}/edit-session`)
+    expect(accreditedProgrammesManageAndDeliverService.deleteSession).not.toHaveBeenCalled()
   })
 })
 

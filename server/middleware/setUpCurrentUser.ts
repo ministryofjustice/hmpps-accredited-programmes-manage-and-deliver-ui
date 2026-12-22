@@ -27,8 +27,13 @@ export default function setUpCurrentUser() {
         userUuid,
         name,
         displayName: convertToTitleCase(name),
-        userRoles: roles.map(role => role.substring(role.indexOf('_') + 1)),
+        userRoles: roles.filter(role => role.startsWith('ROLE_')).map(role => role.substring(5)),
       }
+
+      // Uncomment for local UI testing with NODE_ENV=local; this does not change the token or API permissions.
+      // if (process.env.NODE_ENV === 'local') {
+      //   res.locals.user.userRoles.push('ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN')
+      // }
 
       if (res.locals.user.authSource === 'nomis') {
         res.locals.user.staffId = parseInt(userId, 10) || undefined
