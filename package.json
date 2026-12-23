@@ -166,6 +166,7 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     },
-    "qs": "^6.17.2"
+    "qs": "^6.17.2",
+    "sanitize-html": "^2.19.0"
   }
 }
