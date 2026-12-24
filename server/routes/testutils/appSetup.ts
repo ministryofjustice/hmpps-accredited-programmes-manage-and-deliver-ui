@@ -7,6 +7,7 @@ import { Session, SessionData } from 'express-session'
 import errorHandler from '../../errorHandler'
 import { HmppsUser } from '../../interfaces/hmppsUser'
 import setUpWebSession from '../../middleware/setUpWebSession'
+import setUpCurrentUser from '../../middleware/setUpCurrentUser'
 import type { Services } from '../../services'
 import AccreditedProgrammesManageAndDeliverService from '../../services/accreditedProgrammesManageAndDeliverService'
 import nunjucksSetup from '../../utils/nunjucksSetup'
@@ -33,6 +34,7 @@ function appSetup(
   production: boolean,
   userSupplier: () => HmppsUser,
   sessionData: SessionData,
+  populateCurrentUser: boolean,
 ): Express {
   const app = express()
 
@@ -58,6 +60,7 @@ function appSetup(
     req.id = randomUUID()
     next()
   })
+  if (populateCurrentUser) app.use(setUpCurrentUser())
   app.use(express.json())
   app.use(express.urlencoded({ extended: true }))
 
@@ -94,11 +97,13 @@ export function appWithAllRoutes({
   },
   userSupplier = () => user,
   sessionData = {} as SessionData,
+  populateCurrentUser = false,
 }: {
   production?: boolean
   services?: Partial<Services>
   userSupplier?: () => HmppsUser
   sessionData?: SessionData
+  populateCurrentUser?: boolean
 }): Express {
-  return appSetup(services as Services, production, userSupplier, sessionData)
+  return appSetup(services as Services, production, userSupplier, sessionData, populateCurrentUser)
 }

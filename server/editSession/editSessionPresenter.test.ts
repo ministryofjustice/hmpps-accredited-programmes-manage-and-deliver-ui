@@ -1,6 +1,6 @@
 import { GroupSessionResponse } from '@manage-and-deliver-api'
 import { FormValidationError } from '../utils/formValidationError'
-import EditSessionPresenter from './editSessionPresenter'
+import EditSessionPresenter, { canDeleteSession } from './editSessionPresenter'
 
 const laoBadgeHtml = ' <br><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>'
 
@@ -965,6 +965,10 @@ describe('EditSessionPresenter', () => {
       )
 
       expect(presenter.canBeDeleted).toBe(false)
+    })
+
+    it('allows an admin to delete a session as soon as its end time is reached', () => {
+      expect(canDeleteSession(buildSessionDetails({ unformattedEndDate: '2026-05-17T11:58:00' }), true)).toBe(true)
     })
 
     it('returns true when session type is core group (e.g. Getting started 1)', () => {

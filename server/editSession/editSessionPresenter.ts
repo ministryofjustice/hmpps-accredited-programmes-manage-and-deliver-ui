@@ -7,10 +7,35 @@ import PresenterUtils from '../utils/presenterUtils'
 import DateFormatUtils from '../utils/dateFormatUtils'
 import { convertToUrlFriendlyKebabCase, formatPersonName, getEditSessionRouteTitle } from '../utils/utils'
 import ViewUtils from '../utils/viewUtils'
+import logger from '../../logger'
 
 const restrictedAccessBadgeHtml = ' <br><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>'
 
+export function hasRecordedAttendance(sessionDetails: GroupSessionResponse): boolean {
+  return Boolean(
+    sessionDetails.attendanceAndSessionNotes?.some(
+      attendanceRecord =>
+        attendanceRecord.attendance && attendanceRecord.attendance.toLowerCase() !== 'to be confirmed',
+    ),
+  )
+}
+
+export function canDeleteSession(sessionDetails: GroupSessionResponse, isContactAdmin: boolean): boolean {
+  if (!sessionDetails.unformattedEndDate || !Number.isFinite(new Date(sessionDetails.unformattedEndDate).getTime())) {
+    logger.error('Cannot determine whether a session can be deleted: invalid end date')
+    return false
+  }
+
+  if (DateFormatUtils.isDateTimeInPast(sessionDetails.unformattedEndDate)) {
+    return isContactAdmin
+  }
+
+  return !hasRecordedAttendance(sessionDetails)
+}
+
 export default class EditSessionPresenter {
+  readonly canBeDeleted: boolean
+
   constructor(
     readonly groupId: string,
     readonly sessionDetails: GroupSessionResponse,
@@ -22,7 +47,10 @@ export default class EditSessionPresenter {
     private readonly validationError: FormValidationError | null = null,
     private readonly attendanceHistoryReferralId: string | null = null,
     private readonly hasGroupMembers: boolean = false,
-  ) {}
+    isContactAdmin: boolean = false,
+  ) {
+    this.canBeDeleted = canDeleteSession(sessionDetails, isContactAdmin)
+  }
 
   get pageTitle(): string {
     if (this.isOneToOneSession) {
@@ -50,19 +78,6 @@ export default class EditSessionPresenter {
 
   get canChangeAttendees(): boolean {
     return this.hasGroupMembers && !this.isOneToOneSession
-  }
-
-  get canBeDeleted(): boolean {
-    // Cant be deleted if end time has passed
-    if (DateFormatUtils.isDateTimeInPast(this.sessionDetails.unformattedEndDate)) {
-      return false
-    }
-
-    // Cant be deleted if it has attendance recorded
-    return !this.sessionDetails.attendanceAndSessionNotes?.some(
-      attendanceRecord =>
-        attendanceRecord.attendance && attendanceRecord.attendance.toLowerCase() !== 'to be confirmed',
-    )
   }
 
   get backLinkArgs() {
