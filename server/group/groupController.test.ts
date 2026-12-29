@@ -1,7 +1,7 @@
 import { GroupsByRegion } from '@manage-and-deliver-api'
 import { Express } from 'express'
 import request from 'supertest'
-import * as cheerio from 'cheerio'
+import { JSDOM } from 'jsdom'
 import { appWithAllRoutes } from '../routes/testutils/appSetup'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import GroupsByRegionFactory from '../testutils/factories/groupsByRegionFactory'
@@ -58,15 +58,13 @@ describe('GroupController', () => {
         { pdu: ['PDU1'] },
         tab,
       )
-      const $ = cheerio.load(response.text)
-      const pages = $('.govuk-pagination a')
-        .map((_, link) => {
-          const params = new URLSearchParams(($(link).attr('href') ?? '').replace(/^\?/, ''))
-          expect(params.getAll('sort')).toEqual([sort])
-          expect(params.getAll('pdu')).toEqual(['PDU1'])
-          return params.get('page')
-        })
-        .get()
+      const { document } = new JSDOM(response.text).window
+      const pages = Array.from(document.querySelectorAll('.govuk-pagination a')).map(link => {
+        const params = new URLSearchParams((link.getAttribute('href') ?? '').replace(/^\?/, ''))
+        expect(params.getAll('sort')).toEqual([sort])
+        expect(params.getAll('pdu')).toEqual(['PDU1'])
+        return params.get('page')
+      })
       expect(pages).toEqual(expect.arrayContaining(['1', '3']))
     })
 

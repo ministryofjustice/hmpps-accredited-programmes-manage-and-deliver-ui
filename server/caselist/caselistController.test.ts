@@ -1,5 +1,5 @@
 import { CaseListReferrals } from '@manage-and-deliver-api'
-import * as cheerio from 'cheerio'
+import { JSDOM } from 'jsdom'
 import { Express } from 'express'
 import request from 'supertest'
 import { SessionData } from 'express-session'
@@ -60,10 +60,10 @@ describe(`Caselist controller`, () => {
         .expect(200)
         .expect(res => {
           expect(res.ok)
-          const $ = cheerio.load(res.text)
-          const checkedCohort = $('input[name="cohort"]:checked').attr('value')
+          const { document } = new JSDOM(res.text).window
+          const checkedCohort = document.querySelector('input[name="cohort"]:checked')?.getAttribute('value')
           expect(checkedCohort).toBe(cohortValue)
-          const checkedStatus = $('input[name="status"]:checked').attr('value')
+          const checkedStatus = document.querySelector('input[name="status"]:checked')?.getAttribute('value')
           expect(checkedStatus).toBe(referralStatusValue)
         })
         .then(() => {
@@ -133,7 +133,9 @@ describe(`Caselist controller`, () => {
       { page: 0, size: 50, sort: ['personForename,asc'] },
       {},
     )
-    expect(cheerio.load(defaultResponse.text)('thead th').eq(0).attr('aria-sort')).toBe('ascending')
+    expect(new JSDOM(defaultResponse.text).window.document.querySelector('thead th')?.getAttribute('aria-sort')).toBe(
+      'ascending',
+    )
 
     const response = await request(app).get(`${url}?sort=personName,desc`).expect(200)
     expect(accreditedProgrammesManageAndDeliverService[serviceMethod]).toHaveBeenLastCalledWith(
@@ -141,9 +143,9 @@ describe(`Caselist controller`, () => {
       { page: 0, size: 50, sort: ['personForename,desc'] },
       {},
     )
-    const $ = cheerio.load(response.text)
-    expect($('thead th').eq(0).attr('aria-sort')).toBe('descending')
-    expect($('thead th').eq(0).find('a').attr('href')).toBe('?sort=personName%2Casc')
+    const { document } = new JSDOM(response.text).window
+    expect(document.querySelector('thead th')?.getAttribute('aria-sort')).toBe('descending')
+    expect(document.querySelector('thead th a')?.getAttribute('href')).toBe('?sort=personName%2Casc')
   })
 
   it('uses the default sort when an unsupported sort field is requested', async () => {
@@ -190,13 +192,13 @@ describe(`Caselist controller`, () => {
     'keeps the requested sort in headers and pagination for %s',
     async url => {
       const response = await request(app).get(`${url}?page=2&sort=sex,desc`).expect(200)
-      const $ = cheerio.load(response.text)
+      const { document } = new JSDOM(response.text).window
 
-      expect($('thead th').eq(5).attr('aria-sort')).toBe('descending')
+      expect(document.querySelectorAll('thead th')[5]?.getAttribute('aria-sort')).toBe('descending')
       expect(
-        $('.govuk-pagination a')
-          .toArray()
-          .some(link => $(link).attr('href')?.includes('sort=sex%2Cdesc')),
+        Array.from(document.querySelectorAll('.govuk-pagination a')).some(link =>
+          link.getAttribute('href')?.includes('sort=sex%2Cdesc'),
+        ),
       ).toBe(true)
     },
   )
@@ -205,15 +207,15 @@ describe(`Caselist controller`, () => {
     'uses the default sort for malformed sort parameters: %s',
     async url => {
       const response = await request(app).get(url).expect(200)
-      const $ = cheerio.load(response.text)
+      const { document } = new JSDOM(response.text).window
 
       expect(accreditedProgrammesManageAndDeliverService.getOpenCaselist).toHaveBeenCalledWith(
         'user1',
         { page: 0, size: 50, sort: ['personForename,asc'] },
         {},
       )
-      expect($('thead th').eq(0).attr('aria-sort')).toBe('ascending')
-      expect($('thead th').eq(5).attr('aria-sort')).toBe('none')
+      expect(document.querySelectorAll('thead th')[0]?.getAttribute('aria-sort')).toBe('ascending')
+      expect(document.querySelectorAll('thead th')[5]?.getAttribute('aria-sort')).toBe('none')
     },
   )
 })

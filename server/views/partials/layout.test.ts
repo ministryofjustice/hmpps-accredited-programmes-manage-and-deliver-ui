@@ -1,7 +1,7 @@
 import path from 'path'
 import fs from 'fs'
 import nunjucks from 'nunjucks'
-import { load } from 'cheerio'
+import { JSDOM } from 'jsdom'
 
 const environment = nunjucks.configure(
   [path.join(__dirname, '..'), 'node_modules/govuk-frontend/dist/', 'node_modules/@ministryofjustice/frontend/'],
@@ -21,7 +21,7 @@ describe('layout main content', () => {
   ]
 
   it.each(templates)('renders a full-width banner inside the single main landmark in %s', template => {
-    const $ = load(
+    const { document } = new JSDOM(
       environment.render(template, {
         primaryNavigationArgs: {},
         radioArgs: () => ({}),
@@ -37,54 +37,60 @@ describe('layout main content', () => {
           dateOfBirth: '1 January 1980',
         },
       }),
-    )
+    ).window
 
-    expect($('main')).toHaveLength(1)
-    expect($('#main-content')).toHaveLength(1)
-    expect($('.govuk-skip-link').attr('href')).toBe('#main-content')
-    expect($('#main-content').is('main')).toBe(true)
-    expect($('#main-content > .key-details-bar')).toHaveLength(1)
-    expect($('.key-details-bar').parents('.govuk-width-container')).toHaveLength(0)
-    expect($('.key-details-bar__key-details').hasClass('govuk-width-container')).toBe(true)
-    expect($('.key-details-bar__name').text()).toContain('Test Person')
-    expect($('#main-content > .service-user-banner__sub-nav')).toHaveLength(1)
-    expect($('.service-user-banner__sub-nav').next().hasClass('govuk-width-container')).toBe(true)
-    expect($('.govuk-main-wrapper').closest('main').attr('id')).toBe('main-content')
-    expect($('.govuk-template__header .key-details-bar')).toHaveLength(0)
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.querySelectorAll('#main-content')).toHaveLength(1)
+    expect(document.querySelector('.govuk-skip-link')?.getAttribute('href')).toBe('#main-content')
+    expect(document.querySelector('#main-content')?.matches('main')).toBe(true)
+    expect(document.querySelectorAll('#main-content > .key-details-bar')).toHaveLength(1)
+    expect(document.querySelector('.key-details-bar')?.parentElement?.closest('.govuk-width-container')).toBeNull()
+    expect(document.querySelector('.key-details-bar__key-details')?.classList.contains('govuk-width-container')).toBe(
+      true,
+    )
+    expect(document.querySelector('.key-details-bar__name')?.textContent).toContain('Test Person')
+    expect(document.querySelectorAll('#main-content > .service-user-banner__sub-nav')).toHaveLength(1)
+    expect(
+      document
+        .querySelector('.service-user-banner__sub-nav')
+        ?.nextElementSibling?.classList.contains('govuk-width-container'),
+    ).toBe(true)
+    expect(document.querySelector('.govuk-main-wrapper')?.closest('main')?.getAttribute('id')).toBe('main-content')
+    expect(document.querySelectorAll('.govuk-template__header .key-details-bar')).toHaveLength(0)
   })
 
   it.each([...templates, 'home/home.njk'])('preserves a single main landmark without a banner in %s', template => {
-    const $ = load(
+    const { document } = new JSDOM(
       environment.render(template, {
         primaryNavigationArgs: {},
         radioArgs: () => ({}),
         getCurrentStatusTimelineOptions: () => ({}),
         presenter: { getVerticalSubNavArgs: () => ({}) },
       }),
-    )
+    ).window
 
-    expect($('main')).toHaveLength(1)
-    expect($('#main-content')).toHaveLength(1)
-    expect($('.govuk-main-wrapper')).toHaveLength(1)
-    expect($('.key-details-bar')).toHaveLength(0)
-    expect($('.service-user-banner__sub-nav')).toHaveLength(0)
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.querySelectorAll('#main-content')).toHaveLength(1)
+    expect(document.querySelectorAll('.govuk-main-wrapper')).toHaveLength(1)
+    expect(document.querySelectorAll('.key-details-bar')).toHaveLength(0)
+    expect(document.querySelectorAll('.service-user-banner__sub-nav')).toHaveLength(0)
   })
 
   it('renders the banner and page content without referral sub-navigation', () => {
-    const $ = load(
+    const { document } = new JSDOM(
       environment.render('partials/layout.njk', {
         primaryNavigationArgs: {},
         serviceUserBannerPresenter: { name: 'Test Person' },
       }),
-    )
+    ).window
 
-    expect($('#main-content > .key-details-bar')).toHaveLength(1)
-    expect($('#main-content > .govuk-width-container > .govuk-main-wrapper')).toHaveLength(1)
-    expect($('.service-user-banner__sub-nav')).toHaveLength(0)
+    expect(document.querySelectorAll('#main-content > .key-details-bar')).toHaveLength(1)
+    expect(document.querySelectorAll('#main-content > .govuk-width-container > .govuk-main-wrapper')).toHaveLength(1)
+    expect(document.querySelectorAll('.service-user-banner__sub-nav')).toHaveLength(0)
   })
 
   it('preserves GOV.UK container and main attributes', () => {
-    const $ = load(
+    const { document } = new JSDOM(
       environment.render('partials/layout.njk', {
         primaryNavigationArgs: {},
         mainClasses: 'app-container govuk-body',
@@ -93,14 +99,18 @@ describe('layout main content', () => {
         containerClasses: 'custom-container',
         containerAttributes: { 'data-container': 'test' },
       }),
-    )
+    ).window
 
-    expect($('#main-content').attr('lang')).toBe('cy')
-    expect($('#main-content').attr('data-main')).toBe('test')
-    expect($('#main-content > .govuk-width-container').hasClass('custom-container')).toBe(true)
-    expect($('#main-content > .govuk-width-container').attr('data-container')).toBe('test')
-    expect($('.govuk-main-wrapper').hasClass('app-container')).toBe(true)
-    expect($('.govuk-main-wrapper').hasClass('govuk-body')).toBe(true)
+    expect(document.querySelector('#main-content')?.getAttribute('lang')).toBe('cy')
+    expect(document.querySelector('#main-content')?.getAttribute('data-main')).toBe('test')
+    expect(
+      document.querySelector('#main-content > .govuk-width-container')?.classList.contains('custom-container'),
+    ).toBe(true)
+    expect(document.querySelector('#main-content > .govuk-width-container')?.getAttribute('data-container')).toBe(
+      'test',
+    )
+    expect(document.querySelector('.govuk-main-wrapper')?.classList.contains('app-container')).toBe(true)
+    expect(document.querySelector('.govuk-main-wrapper')?.classList.contains('govuk-body')).toBe(true)
   })
 })
 
@@ -134,23 +144,23 @@ describe('layout footer', () => {
         jsIncludes: [`${componentApiUrl}/assets/js/footer.js`],
       },
     })
-    const $ = load(html)
+    const { document } = new JSDOM(html).window
 
     expect(html).toContain(footer)
-    expect($('footer')).toHaveLength(1)
-    expect(
-      $('footer a')
-        .map((_index, element) => $(element).attr('href'))
-        .get(),
-    ).toEqual([
+    expect(document.querySelectorAll('footer')).toHaveLength(1)
+    expect(Array.from(document.querySelectorAll('footer a'), element => element.getAttribute('href'))).toEqual([
       `${componentApiUrl}/accessibility-statement`,
       `${componentApiUrl}/cookies-policy`,
       `${componentApiUrl}/privacy-policy`,
     ])
-    expect($('#pds-header')).toHaveLength(0)
-    expect($('.govuk-template__header')).toHaveLength(1)
-    expect($(`head link[href="${componentApiUrl}/assets/css/footer.css"]`).attr('nonce')).toBe('test-nonce')
-    expect($(`body script[src="${componentApiUrl}/assets/js/footer.js"]`).attr('nonce')).toBe('test-nonce')
+    expect(document.querySelectorAll('#pds-header')).toHaveLength(0)
+    expect(document.querySelectorAll('.govuk-template__header')).toHaveLength(1)
+    expect(
+      document.querySelector(`head link[href="${componentApiUrl}/assets/css/footer.css"]`)?.getAttribute('nonce'),
+    ).toBe('test-nonce')
+    expect(
+      document.querySelector(`body script[src="${componentApiUrl}/assets/js/footer.js"]`)?.getAttribute('nonce'),
+    ).toBe('test-nonce')
   })
 
   it('renders without component assets when no components are available', () => {
@@ -160,9 +170,9 @@ describe('layout footer', () => {
       sentry: {},
     })
 
-    const $ = load(html)
-    expect($('head link[rel="stylesheet"]')).toHaveLength(1)
-    expect($('footer')).toHaveLength(0)
-    expect($('script[type="module"]').attr('src')).toBe('/assets/js/index.js')
+    const { document } = new JSDOM(html).window
+    expect(document.querySelectorAll('head link[rel="stylesheet"]')).toHaveLength(1)
+    expect(document.querySelectorAll('footer')).toHaveLength(0)
+    expect(document.querySelector('script[type="module"]')?.getAttribute('src')).toBe('/assets/js/index.js')
   })
 })

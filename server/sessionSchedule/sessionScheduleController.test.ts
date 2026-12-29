@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto'
 import { Express } from 'express'
 import { SessionData } from 'express-session'
 import request from 'supertest'
-import { load } from 'cheerio'
+import { JSDOM } from 'jsdom'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import TestUtils from '../testutils/testUtils'
 
@@ -129,24 +129,20 @@ describe('Session Schedule Controller', () => {
       })
 
       const response = await request(app).get(`/${groupId}/${moduleId}/schedule-session-type`).expect(200)
-      const $ = load(response.text)
-      const option = $('input[name="session-template"]')
+      const { document } = new JSDOM(response.text).window
+      const option = document.querySelectorAll('input[name="session-template"]')
 
       expect(option).toHaveLength(2)
       expect(
-        option
-          .map((_, element) =>
-            $(`label[for="${$(element).attr('id')}"]`)
-              .text()
-              .trim(),
-          )
-          .get(),
+        Array.from(option, element => document.querySelector(`label[for="${element.id}"]`)?.textContent?.trim()),
       ).toEqual([baseName, `${baseName} catch-up`])
-      expect($('input[name="session-template"]:checked')).toHaveLength(1)
-      expect($('input[name="session-template"]:checked').val()).toBe(selectedSession)
-      expect($('input[name="session-template"][data-aria-controls]')).toHaveLength(0)
-      expect($('.govuk-radios__conditional')).toHaveLength(0)
-      expect($('input[name^="session-schedule-type-"]')).toHaveLength(0)
+      expect(document.querySelectorAll('input[name="session-template"]:checked')).toHaveLength(1)
+      expect(document.querySelector('input[name="session-template"]:checked')?.getAttribute('value')).toBe(
+        selectedSession,
+      )
+      expect(document.querySelectorAll('input[name="session-template"][data-aria-controls]')).toHaveLength(0)
+      expect(document.querySelectorAll('.govuk-radios__conditional')).toHaveLength(0)
+      expect(document.querySelectorAll('input[name^="session-schedule-type-"]')).toHaveLength(0)
     })
 
     it('loads the session schedule which page', async () => {
@@ -201,37 +197,41 @@ describe('Session Schedule Controller', () => {
       })
 
       const response = await request(app).get(`/${groupId}/${moduleId}/schedule-session-type`).expect(200)
-      const $ = load(response.text)
-      const parentOptions = $('input[name="session-template"]')
+      const { document } = new JSDOM(response.text).window
+      const parentOptions = Array.from(document.querySelectorAll('input[name="session-template"]'))
       expect(parentOptions).toHaveLength(3)
-      expect(parentOptions.map((_, element) => $(element).val()).get()).toEqual(
+      expect(parentOptions.map(element => element.getAttribute('value'))).toEqual(
         templates.map(template => `${template.id}+SCHEDULED+${template.name}+${template.sessionType}`),
       )
       templates.forEach(template => {
-        const parentInput = parentOptions.filter(
-          (_, element) => $(element).val() === `${template.id}+SCHEDULED+${template.name}+${template.sessionType}`,
+        const parentInput = parentOptions.find(
+          element =>
+            element.getAttribute('value') === `${template.id}+SCHEDULED+${template.name}+${template.sessionType}`,
         )
-        const parentId = parentInput.attr('id')
+        const parentId = parentInput?.id
         expect(parentId).toBeDefined()
-        expect(parentInput.attr('data-aria-controls')).toBe(`conditional-${parentId}`)
-        expect($(`#conditional-${parentId}`)).toHaveLength(1)
+        expect(parentInput?.getAttribute('data-aria-controls')).toBe(`conditional-${parentId}`)
+        expect(document.querySelectorAll(`#conditional-${parentId}`)).toHaveLength(1)
 
-        const sessionTypeOptions = $(`input[name="session-schedule-type-${template.id}"]`)
+        const sessionTypeOptions = document.querySelectorAll(`input[name="session-schedule-type-${template.id}"]`)
         expect(sessionTypeOptions).toHaveLength(2)
-        expect(sessionTypeOptions.map((_, element) => $(element).val()).get()).toEqual(['SCHEDULED', 'CATCH_UP'])
-        sessionTypeOptions.each((_, element) => {
-          const inputId = $(element).attr('id')
+        expect(Array.from(sessionTypeOptions, element => element.getAttribute('value'))).toEqual([
+          'SCHEDULED',
+          'CATCH_UP',
+        ])
+        sessionTypeOptions.forEach(element => {
+          const inputId = element.id
           expect(inputId).toBeDefined()
-          expect($(`label[for="${inputId}"]`)).toHaveLength(1)
+          expect(document.querySelectorAll(`label[for="${inputId}"]`)).toHaveLength(1)
         })
       })
       templates.forEach(template => {
-        expect($(`label[for="session-schedule-type-main-${template.id}"]`).text().trim()).toBe(
-          template.sessionType === 'GROUP' ? 'Main group session' : 'One-to-one',
-        )
-        expect($(`label[for="session-schedule-type-catch-up-${template.id}"]`).text().trim()).toBe(
-          template.sessionType === 'GROUP' ? 'Catch-up' : 'One-to-one catch-up',
-        )
+        expect(
+          document.querySelector(`label[for="session-schedule-type-main-${template.id}"]`)?.textContent?.trim(),
+        ).toBe(template.sessionType === 'GROUP' ? 'Main group session' : 'One-to-one')
+        expect(
+          document.querySelector(`label[for="session-schedule-type-catch-up-${template.id}"]`)?.textContent?.trim(),
+        ).toBe(template.sessionType === 'GROUP' ? 'Catch-up' : 'One-to-one catch-up')
       })
       templates.forEach(template => {
         expect(response.text).not.toContain(`${template.name} catch-up`)
@@ -287,8 +287,10 @@ describe('Session Schedule Controller', () => {
         .expect('Location', `/${groupId}/${moduleId}/schedule-session-details`)
 
       const response = await agent.get(`/${groupId}/${moduleId}/schedule-session-type`).expect(200)
-      const $ = load(response.text)
-      expect($('input[name="session-template"]:checked').val()).toBe(selectedSession)
+      const { document } = new JSDOM(response.text).window
+      expect(document.querySelector('input[name="session-template"]:checked')?.getAttribute('value')).toBe(
+        selectedSession,
+      )
     })
 
     it('redirects to session details page on successful submission', async () => {
@@ -365,9 +367,9 @@ describe('Session Schedule Controller', () => {
         .send({ 'session-template': selectedSession })
         .expect(400)
         .expect(res => {
-          const $ = load(res.text)
-          expect($('#conditional-session-template .govuk-error-message')).toHaveLength(1)
-          expect($('#conditional-session-template-2 .govuk-error-message')).toHaveLength(0)
+          const { document } = new JSDOM(res.text).window
+          expect(document.querySelectorAll('#conditional-session-template .govuk-error-message')).toHaveLength(1)
+          expect(document.querySelectorAll('#conditional-session-template-2 .govuk-error-message')).toHaveLength(0)
           expect(res.text).toContain(`value="${selectedSession}" checked`)
           expect(res.text).toContain('Select a session type')
           expect(res.text).toContain('Main group session')
@@ -397,11 +399,15 @@ describe('Session Schedule Controller', () => {
         .post(`/${groupId}/${moduleId}/schedule-session-type`)
         .send({ 'session-template': selectedSession(secondTemplate) })
         .expect(400)
-      const $ = load(response.text)
+      const { document } = new JSDOM(response.text).window
 
-      expect($('#conditional-session-template .govuk-error-message')).toHaveLength(0)
-      expect($('#conditional-session-template-2 .govuk-error-message')).toHaveLength(1)
-      expect($(`input[name="session-template"][value^="${secondTemplate.id}+"]`).attr('checked')).toBeDefined()
+      expect(document.querySelectorAll('#conditional-session-template .govuk-error-message')).toHaveLength(0)
+      expect(document.querySelectorAll('#conditional-session-template-2 .govuk-error-message')).toHaveLength(1)
+      expect(
+        document
+          .querySelector(`input[name="session-template"][value^="${secondTemplate.id}+"]`)
+          ?.hasAttribute('checked'),
+      ).toBe(true)
     })
 
     it('links session type errors to the catch-up option for catch-up-only templates', async () => {
@@ -420,10 +426,12 @@ describe('Session Schedule Controller', () => {
         .send({ 'session-template': selectedSession })
         .expect(400)
         .expect(res => {
-          const $ = load(res.text)
+          const { document } = new JSDOM(res.text).window
           const catchUpOptionId = `session-schedule-type-catch-up-${selectedTemplate.id}`
-          expect($('.govuk-error-summary__list a').attr('href')).toBe(`#${catchUpOptionId}`)
-          expect($(`#${catchUpOptionId}`)).toHaveLength(1)
+          expect(document.querySelector('.govuk-error-summary__list a')?.getAttribute('href')).toBe(
+            `#${catchUpOptionId}`,
+          )
+          expect(document.querySelectorAll(`#${catchUpOptionId}`)).toHaveLength(1)
         })
     })
 
@@ -532,12 +540,12 @@ describe('Session Schedule Controller', () => {
         .expect(res => {
           expect(res.text).toContain('Review your session details')
           expect(res.text).toContain('Schedule a Getting started one-to-one')
-          const $ = load(res.text)
-          const participants = $('.govuk-summary-list__row')
-            .filter((_, row) => $(row).find('.govuk-summary-list__key').text().trim() === 'Participants')
-            .find('dd ul.govuk-list li')
-            .map((_, participant) => $(participant).text())
-            .get()
+          const { document } = new JSDOM(res.text).window
+          const participants = Array.from(document.querySelectorAll('.govuk-summary-list__row'))
+            .filter(row => row.querySelector('.govuk-summary-list__key')?.textContent?.trim() === 'Participants')
+            .flatMap(row =>
+              Array.from(row.querySelectorAll('dd ul.govuk-list li'), participant => participant.textContent),
+            )
 
           expect(participants).toEqual(['Antione Breitenberg', 'Carey Pagac', 'Daysi Cole'])
         })
