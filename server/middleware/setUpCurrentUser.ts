@@ -30,10 +30,10 @@ export default function setUpCurrentUser() {
         userRoles: roles.filter(role => role.startsWith('ROLE_')).map(role => role.substring(5)),
       }
 
-      // Uncomment for local UI testing with NODE_ENV=local; this does not change the token or API permissions.
-      // if (process.env.NODE_ENV === 'local') {
-      //   res.locals.user.userRoles.push('ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN')
-      // }
+      // Uncomment for local UI testing with NODE_ENV=local; this does not change the token or API permissions. You may also need to 'NODE_ENV=local npm run start:dev' to start the local server.
+      if (process.env.NODE_ENV === 'local') {
+        res.locals.user.userRoles.push('ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN')
+      }
 
       if (res.locals.user.authSource === 'nomis') {
         res.locals.user.staffId = parseInt(userId, 10) || undefined
