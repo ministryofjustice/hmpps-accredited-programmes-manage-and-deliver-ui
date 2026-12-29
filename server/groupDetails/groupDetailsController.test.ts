@@ -1,7 +1,7 @@
 import { GroupDetailsResponse } from '@manage-and-deliver-api'
 import { Express } from 'express'
 import request from 'supertest'
-import { load } from 'cheerio'
+import { JSDOM } from 'jsdom'
 import { appWithAllRoutes } from '../routes/testutils/appSetup'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import GroupDetailsFactory from '../testutils/factories/groupDetailsFactory'
@@ -38,16 +38,12 @@ describe('GroupDetailsController', () => {
       )
 
       const response = await request(app).get('/group/GROUP-123/group-details').expect(200)
-      const $ = load(response.text)
-      const ids = $('[id]')
-        .map((_, element) => $(element).attr('id'))
-        .get()
+      const { document } = new JSDOM(response.text).window
+      const ids = Array.from(document.querySelectorAll('[id]'), element => element.getAttribute('id'))
 
       expect(new Set(ids).size).toBe(ids.length)
       expect(
-        $('.govuk-summary-list__actions a')
-          .map((_, element) => $(element).attr('id'))
-          .get(),
+        Array.from(document.querySelectorAll('.govuk-summary-list__actions a'), element => element.getAttribute('id')),
       ).toEqual([
         'group-code-change-link-0',
         'group-timings-change-link-0',

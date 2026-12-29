@@ -1,4 +1,4 @@
-import { load } from 'cheerio'
+import { JSDOM } from 'jsdom'
 import { Express } from 'express'
 import { SessionData } from 'express-session'
 import request from 'supertest'
@@ -625,8 +625,8 @@ describe('showRecordAttendancePages', () => {
         .expect('Location', notesUrl)
 
       const notesPage = await agent.get(notesUrl).expect(200)
-      const $ = load(notesPage.text)
-      expect($('main form button[type="submit"]').first().text().trim()).toBe(buttonText)
+      const { document } = new JSDOM(notesPage.text).window
+      expect(document.querySelector('main form button[type="submit"]')?.textContent?.trim()).toBe(buttonText)
 
       const submission = await agent
         .post(notesUrl)

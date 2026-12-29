@@ -16,7 +16,6 @@ import {
 import { randomUUID } from 'crypto'
 import { Express } from 'express'
 import request from 'supertest'
-import * as cheerio from 'cheerio'
 import { appWithAllRoutes } from '../routes/testutils/appSetup'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import sendAuditEvent from '../services/auditService'
@@ -173,10 +172,6 @@ describe('Health section of risks and needs', () => {
         .expect(res => {
           expect(res.text).toContain('Assessment completed 23 August 2025')
           expect(res.text).toContain(health.description)
-
-          const $ = cheerio.load(res.text)
-          const element = $(`span[data-test-id='any-health-condition']`)
-          expect(element).not.toBeNull()
         })
         .then(() => {
           expect(sendAuditEvent).toHaveBeenCalledWith('VIEW_HEALTH', 'user1', referralDetails.crn, 'CRN', {
