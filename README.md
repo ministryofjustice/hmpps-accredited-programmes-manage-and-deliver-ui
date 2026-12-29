@@ -59,6 +59,12 @@ make network requests. It is a dependency guard, not an end-to-end probe test;
 verify `/ping` after deployment as well. `server/utils/azureTelemetry.test.ts`
 covers exporting a span to Azure Monitor.
 
+
+## Sass dependency compatibility
+
+The `esbuild-sass-plugin` Sass override keeps the plugin and `NodePackageImporter`
+on the same Sass version. Remove it once the plugin supports the Sass 2 dependency.
+
 ## PDS footer
 
 The shared footer is fetched using the
