@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { Express } from 'express'
 import { SessionData } from 'express-session'
-import { load } from 'cheerio'
+import { JSDOM } from 'jsdom'
 import request from 'supertest'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import editSessionAttendeesFactory from '../testutils/factories/editSessionAttendeesFactory'
@@ -535,7 +535,7 @@ describe('deleteSession', () => {
     accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(sessionDetails)
 
     const response = await request(app).get(`/${groupId}/${sessionId}/delete-session`).expect(200)
-    expect(load(response.text)('.govuk-warning-text')).toHaveLength(0)
+    expect(new JSDOM(response.text).window.document.querySelectorAll('.govuk-warning-text')).toHaveLength(0)
 
     expect(sendAuditEvent).toHaveBeenCalledWith(
       'VIEW_DELETE_SESSION',
@@ -645,24 +645,32 @@ describe('deleteSession', () => {
       const response = await request(appWithRoles([adminRole]))
         .get(`/${groupId}/${sessionId}/delete-session`)
         .expect(200)
-      const $ = load(response.text)
-      expect($('legend h1').text().trim()).toBe('Are you sure you want to delete this session?')
-      expect($('.govuk-hint').text().trim()).toBe('Any attendance record and session notes will also be deleted.')
+      const { document } = new JSDOM(response.text).window
+      expect(document.querySelector('legend h1')?.textContent?.trim()).toBe(
+        'Are you sure you want to delete this session?',
+      )
+      expect(document.querySelector('.govuk-hint')?.textContent?.trim()).toBe(
+        'Any attendance record and session notes will also be deleted.',
+      )
       expect(
-        $('input[name="delete-session"]')
-          .map((_, element) => $(element).val())
-          .get(),
+        Array.from(
+          document.querySelectorAll<HTMLInputElement>('input[name="delete-session"]'),
+          element => element.value,
+        ),
       ).toEqual(['yes', 'no'])
-      expect($('label[for="delete-session"]').text().trim()).toBe('Yes, delete session')
-      expect($('label[for="delete-session-2"]').text().trim()).toBe('No, return to session details')
-      const warning = $('.govuk-warning-text')
-      expect(warning.length).toBe(showWarning ? 1 : 0)
+      expect(document.querySelector('label[for="delete-session"]')?.textContent?.trim()).toBe('Yes, delete session')
+      expect(document.querySelector('label[for="delete-session-2"]')?.textContent?.trim()).toBe(
+        'No, return to session details',
+      )
+      const warnings = document.querySelectorAll('.govuk-warning-text')
+      expect(warnings.length).toBe(showWarning ? 1 : 0)
       if (showWarning) {
-        expect(warning.text()).toContain(
+        const warning = warnings[0]
+        expect(warning.textContent).toContain(
           'This session has an attendance record or notes. If you delete it, this information cannot be recovered.',
         )
-        expect(warning.prev().find('.govuk-radios').length).toBe(1)
-        expect(warning.next().find('button').text().trim()).toBe('Submit')
+        expect(warning.previousElementSibling?.querySelectorAll('.govuk-radios').length).toBe(1)
+        expect(warning.nextElementSibling?.querySelector('button')?.textContent?.trim()).toBe('Submit')
       }
     },
   )
@@ -679,7 +687,7 @@ describe('deleteSession', () => {
     const response = await request(appWithRoles([adminRole]))
       .get(`/${groupId}/${sessionId}/delete-session`)
       .expect(200)
-    expect(load(response.text)('.govuk-warning-text')).toHaveLength(1)
+    expect(new JSDOM(response.text).window.document.querySelectorAll('.govuk-warning-text')).toHaveLength(1)
   })
 
   it('retains the warning on validation errors and returns to session details when no is selected', async () => {
