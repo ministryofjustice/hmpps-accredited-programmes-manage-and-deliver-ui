@@ -19,11 +19,13 @@ import DeleteSessionView from './deleteSession/deleteSessionView'
 import EditSessionAttendeesPresenter from './editSessionAttendees/editSessionAttendeesPresenter'
 import EditSessionAttendeesView from './editSessionAttendees/editSessionAttendeesView'
 import EditSessionForm from './editSessionForm'
-import EditSessionPresenter from './editSessionPresenter'
+import EditSessionPresenter, { canDeleteSession, hasRecordedAttendance } from './editSessionPresenter'
 import EditSessionView from './editSessionView'
 import EditSessionFacilitatorsForm from './facilitators/editSessionFacilitatorsForm'
 import EditSessionFacilitatorsPresenter from './facilitators/editSessionFacilitatorsPresenter'
 import EditSessionFacilitatorsView from './facilitators/editSessionFacilitatorsView'
+
+const contactAdminRole = 'ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN'
 
 export default class EditSessionController extends BaseController {
   protected readonly primaryNavigationTab = PrimaryNavigationTab.Groups
@@ -160,6 +162,7 @@ export default class EditSessionController extends BaseController {
       formError,
       attendanceHistoryReferralId,
       (groupDetails?.currentlyAllocatedNumber ?? 0) > 0,
+      res.locals.user.userRoles.includes(contactAdminRole),
     )
     const view = new EditSessionView(presenter)
 
@@ -169,6 +172,16 @@ export default class EditSessionController extends BaseController {
   async deleteSession(req: Request, res: Response): Promise<void> {
     const { groupId, sessionId } = req.params as Record<string, string>
     const { username } = req.user
+
+    const groupSessionDetails = await this.accreditedProgrammesManageAndDeliverService.getGroupSessionDetails(
+      username,
+      groupId,
+      sessionId,
+    )
+    const isContactAdmin = res.locals.user.userRoles.includes(contactAdminRole)
+    if (!canDeleteSession(groupSessionDetails, isContactAdmin)) {
+      return res.redirect('/authError')
+    }
 
     let formError: FormValidationError | null = null
 
@@ -190,7 +203,17 @@ export default class EditSessionController extends BaseController {
 
     const sessionDetails = await this.accreditedProgrammesManageAndDeliverService.getSessionDetails(username, sessionId)
 
-    const presenter = new DeleteSessionPresenter(groupId, req.session.originPage, sessionDetails, formError)
+    const showAttendanceWarning =
+      isContactAdmin &&
+      DateFormatUtils.isDateTimeInPast(groupSessionDetails.unformattedEndDate) &&
+      hasRecordedAttendance(groupSessionDetails)
+    const presenter = new DeleteSessionPresenter(
+      groupId,
+      req.session.originPage,
+      sessionDetails,
+      formError,
+      showAttendanceWarning,
+    )
     const view = new DeleteSessionView(presenter)
 
     return this.renderPage(res, view)
