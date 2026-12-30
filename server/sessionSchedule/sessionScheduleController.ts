@@ -126,15 +126,13 @@ export default class SessionScheduleController extends BaseController {
         userInputData = req.body
       } else {
         const whoValue = req.body['session-details-who']
-        let referralName = ''
-
-        // Generate the list of referral Names to display on the cya page, from the whoValue which is in format '12345 + Alex River'
-        if (Array.isArray(whoValue)) {
-          const names = whoValue.map(IdAndName => IdAndName.split('+')[1].trim())
-          referralName = names.join(', ')
-        } else {
-          referralName = whoValue.split('+')[1].trim()
-        }
+        const selectedAttendees: string[] = Array.isArray(whoValue) ? whoValue : [whoValue]
+        const names = selectedAttendees.map(idAndName => {
+          const separator = idAndName.indexOf('+')
+          if (separator < 0) throw new Error('Selected attendee is missing a name separator')
+          return idAndName.slice(separator + 1).trim()
+        })
+        const isGroupSession = sessionScheduleData.groupOrOneToOne?.toUpperCase() === 'GROUP'
 
         req.session.sessionScheduleData = {
           ...sessionScheduleData,
@@ -143,7 +141,8 @@ export default class SessionScheduleController extends BaseController {
           startDate: data.paramsForUpdate.startDate,
           startTime: data.paramsForUpdate.startTime,
           endTime: data.paramsForUpdate.endTime,
-          referralName,
+          referralName: isGroupSession ? undefined : names[0],
+          referralNames: isGroupSession ? names : undefined,
         }
         return res.redirect(`/${groupId}/${moduleId}/session-review-details`)
       }
@@ -173,8 +172,15 @@ export default class SessionScheduleController extends BaseController {
     const { sessionScheduleData } = req.session
 
     if (req.method === 'POST') {
-      const { sessionName, referralName, selectedSession, headingText, groupOrOneToOne, ...sessionDataForApi } =
-        sessionScheduleData
+      const {
+        sessionName,
+        referralName,
+        referralNames,
+        selectedSession,
+        headingText,
+        groupOrOneToOne,
+        ...sessionDataForApi
+      } = sessionScheduleData
       sessionDataForApi.startDate = (() => {
         const [day, month, year] = sessionScheduleData.startDate.split('/')
         return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`

@@ -20,8 +20,8 @@ export default class SessionScheduleCyaView {
     const sessionDetails = this.presenter.createSessionDetails
     const editSessionTypeUrl = `${this.presenter.linkUrl}/schedule-session-type`
     const editSessionDetailsUrl = `${this.presenter.linkUrl}/schedule-session-details`
-    const participants = (sessionDetails.referralName?.split(', ') ?? []).sort((first: string, second: string) =>
-      first.localeCompare(second),
+    const participants = [...(sessionDetails.referralNames ?? sessionDetails.referralName?.split(', ') ?? [])].sort(
+      (first, second) => first.localeCompare(second),
     )
     return {
       rows: [
