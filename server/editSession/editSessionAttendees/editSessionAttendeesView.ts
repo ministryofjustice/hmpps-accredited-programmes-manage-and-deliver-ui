@@ -52,6 +52,7 @@ export default class EditSessionAttendeesView {
         checkboxArgs: this.checkboxArgs,
         text: this.presenter.text,
         isGroupSession: this.presenter.isGroupSession,
+        showPastSessionWarning: this.presenter.canRemovePastAttendees,
         errorSummary: ViewUtils.govukErrorSummaryArgs(this.presenter.errorSummary),
       },
     ]
