@@ -89,7 +89,7 @@ export default class EditSessionAttendeesPresenter {
     }
 
     const attendeeHtml = `${ViewUtils.escape(formatPersonNameSurnameForename(attendee.name))} (${ViewUtils.crnHtml(attendee.crn)})`
-    if (this.isSessionInPast && attendee.currentlyAttending) {
+    if (this.isSessionInPast && !this.canRemovePastAttendees && attendee.currentlyAttending) {
       return `${attendeeHtml}<p class="govuk-!-margin-bottom-0">You cannot remove someone from a session that has already taken place.</p>`
     }
 

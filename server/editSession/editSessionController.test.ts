@@ -1009,10 +1009,10 @@ describe('editSessionAttendees', () => {
       accreditedProgrammesManageAndDeliverService.updateSessionAttendees.mockResolvedValue('Updated')
       const roleApp = appWithRoles([adminRole])
       const page = await request(roleApp).get('/111/6789/edit-session-attendees').expect(200)
-      const $ = load(page.text)
-      expect($('input[value="existing + Alex River"]').prop('disabled')).toBe(false)
-      expect($('input[value="restricted + S999999999"]').prop('disabled')).toBe(true)
-      expect($('.govuk-warning-text').text()).toContain(
+      const { document } = new JSDOM(page.text).window
+      expect(document.querySelector<HTMLInputElement>('input[value="existing + River, Alex"]')?.disabled).toBe(false)
+      expect(document.querySelector<HTMLInputElement>('input[value="restricted + S999999999"]')?.disabled).toBe(true)
+      expect(document.querySelector('.govuk-warning-text')?.textContent).toContain(
         'If you remove someone from a past session, their attendance record and notes for the session will be lost.',
       )
       expect(page.text).not.toContain('You cannot remove someone from a session that has already taken place.')
@@ -1020,7 +1020,7 @@ describe('editSessionAttendees', () => {
       await request(roleApp)
         .post('/111/6789/edit-session-attendees')
         .type('form')
-        .send({ 'edit-session-attendees': 'new + Jane Smith' })
+        .send({ 'edit-session-attendees': 'new + Smith, Jane' })
         .expect(302)
 
       expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).toHaveBeenCalledWith('user1', '6789', [
@@ -1130,9 +1130,9 @@ describe('editSessionAttendees', () => {
       GroupSessionDetailsFactory.build({ unformattedEndDate: endDate }),
     )
     const response = await request(appWithRoles(roles)).get('/111/6789/edit-session-attendees').expect(200)
-    const $ = load(response.text)
-    expect($('.govuk-warning-text')).toHaveLength(0)
-    expect($('input[name="edit-session-attendees"]').prop('disabled')).toBe(disabled)
+    const { document } = new JSDOM(response.text).window
+    expect(document.querySelectorAll('.govuk-warning-text')).toHaveLength(0)
+    expect(document.querySelector<HTMLInputElement>('input[name="edit-session-attendees"]')?.disabled).toBe(disabled)
   })
 
   it('still shows a validation error when nothing is selected and the only restricted attendee is not currently attending', async () => {
