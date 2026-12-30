@@ -234,28 +234,59 @@ export default class EditSessionController extends BaseController {
       groupId,
       sessionId,
     )
+    if (
+      !sessionDetails?.unformattedEndDate ||
+      !Number.isFinite(new Date(sessionDetails.unformattedEndDate).getTime())
+    ) {
+      throw new Error('Cannot edit session attendees: invalid session end date')
+    }
     const isSessionInPast = this.isGroupSessionInPast(sessionDetails)
+    const canRemovePastAttendees =
+      isSessionInPast &&
+      sessionAttendees.sessionType.toUpperCase() === 'GROUP' &&
+      res.locals.user.userRoles.includes(contactAdminRole)
     // Restricted attendees are never submitted by the form (their checkbox is disabled), so their
     // existing attendance must be preserved manually rather than relying on what's posted
     const restrictedAttendingReferralIds = sessionAttendees.attendees
       .filter(attendee => attendee.isExcluded === true && attendee.currentlyAttending)
       .map(attendee => attendee.referralId)
-    const existingPastAttendingReferralIds = isSessionInPast
-      ? sessionAttendees.attendees.filter(attendee => attendee.currentlyAttending).map(attendee => attendee.referralId)
-      : []
+    const existingPastAttendingReferralIds =
+      isSessionInPast && !canRemovePastAttendees
+        ? sessionAttendees.attendees
+            .filter(attendee => attendee.currentlyAttending)
+            .map(attendee => attendee.referralId)
+        : []
     const preservedAttendingReferralIds = Array.from(
       new Set([...restrictedAttendingReferralIds, ...existingPastAttendingReferralIds]),
     )
 
     if (req.method === 'POST') {
       const data = await new EditSessionForm(req).attendeesData()
-      if (data.error && preservedAttendingReferralIds.length === 0) {
+      const editableReferralIds = new Set(
+        sessionAttendees.attendees
+          .filter(attendee => attendee.isExcluded !== true)
+          .map(attendee => attendee.referralId),
+      )
+      const hasInvalidSelection =
+        !data.error && data.paramsForUpdate.referralId.some(id => !editableReferralIds.has(id))
+      const referralIds = Array.from(
+        new Set([
+          ...(data.error ? [] : data.paramsForUpdate.referralId.filter(id => editableReferralIds.has(id))),
+          ...preservedAttendingReferralIds,
+        ]),
+      )
+      if (hasInvalidSelection || referralIds.length === 0) {
         res.status(400)
-        formError = data.error
+        formError = data.error ?? {
+          errors: [
+            {
+              errorSummaryLinkedField: 'edit-session-attendees',
+              formFields: ['edit-session-attendees'],
+              message: errorMessages.editSession.selectAttendees,
+            },
+          ],
+        }
       } else {
-        const referralIds = Array.from(
-          new Set([...(data.error ? [] : data.paramsForUpdate.referralId), ...preservedAttendingReferralIds]),
-        )
         await sendAuditEvent('EDIT_SESSION_ATTENDEES', username, sessionId, 'SEARCH_TERM', {
           details: { referralId: referralIds, groupId },
         })
@@ -271,7 +302,14 @@ export default class EditSessionController extends BaseController {
     }
 
     const backUrl = `/${groupId}/${sessionId}/edit-session`
-    const presenter = new EditSessionAttendeesPresenter(groupId, backUrl, sessionAttendees, formError, isSessionInPast)
+    const presenter = new EditSessionAttendeesPresenter(
+      groupId,
+      backUrl,
+      sessionAttendees,
+      formError,
+      isSessionInPast,
+      canRemovePastAttendees,
+    )
     const view = new EditSessionAttendeesView(presenter)
 
     return this.renderPage(res, view)

@@ -4,6 +4,7 @@
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
 {% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% set pageTitle = pageTitle + " - " + applicationName %}
 {% set mainClasses = "app-container govuk-body" %}
@@ -28,6 +29,9 @@
             {{ govukCheckboxes(checkboxArgs) }}
           {% else %}
             {{ govukRadios(radioArgs) }}
+          {% endif %}
+          {% if showPastSessionWarning %}
+            {{ govukWarningText({ text: "If you remove someone from a past session, their attendance record and notes for the session will be lost.", iconFallbackText: "Warning" }) }}
           {% endif %}
           <div class="govuk-button-group">
             {{ govukButton({ text: "Submit", preventDoubleClick: true }) }}

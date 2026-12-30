@@ -12,6 +12,7 @@ export default class EditSessionAttendeesPresenter {
     readonly sessionAttendees: EditSessionAttendeesResponse,
     private readonly validationError: FormValidationError | null = null,
     private readonly isSessionInPast: boolean = false,
+    readonly canRemovePastAttendees: boolean = false,
   ) {}
 
   private get currentlyAttending(): EditSessionAttendee | null {
@@ -76,7 +77,10 @@ export default class EditSessionAttendeesPresenter {
   }
 
   private isAttendeeDisabled(attendee: EditSessionAttendee): boolean {
-    return this.isExcludedMember(attendee) || (this.isSessionInPast && attendee.currentlyAttending)
+    return (
+      this.isExcludedMember(attendee) ||
+      (this.isSessionInPast && !this.canRemovePastAttendees && attendee.currentlyAttending)
+    )
   }
 
   private attendeeOptionHtml(attendee: EditSessionAttendee): string {
