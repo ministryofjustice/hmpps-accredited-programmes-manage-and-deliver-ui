@@ -3,7 +3,7 @@ import { FormValidationError } from '../../utils/formValidationError'
 import PresenterUtils from '../../utils/presenterUtils'
 import { CheckboxesArgsItem, RadiosArgsItem } from '../../utils/govukFrontendTypes'
 import ViewUtils from '../../utils/viewUtils'
-import { formatPersonNameSurnameForename } from '../../utils/utils'
+import { comparePersonNamesSurnameForename, formatPersonNameSurnameForename } from '../../utils/utils'
 
 export default class EditSessionAttendeesPresenter {
   constructor(
@@ -63,12 +63,8 @@ export default class EditSessionAttendeesPresenter {
   private sortGroupMembersByExcluded() {
     return [...this.sessionAttendees.attendees].sort((a, b) => {
       const excludedOrder = Number(this.isExcludedMember(a)) - Number(this.isExcludedMember(b))
-      if (excludedOrder !== 0) return excludedOrder
-
-      const surnameOrder = a.name.surname.localeCompare(b.name.surname, undefined, { sensitivity: 'base' })
-      if (surnameOrder !== 0) return surnameOrder
-
-      return a.name.forename.localeCompare(b.name.forename, undefined, { sensitivity: 'base' })
+      if (excludedOrder !== 0 || this.isExcludedMember(a)) return excludedOrder
+      return comparePersonNamesSurnameForename(a.name, b.name)
     })
   }
 

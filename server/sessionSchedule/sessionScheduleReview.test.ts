@@ -68,6 +68,10 @@ describe('Reviewing a group session', () => {
       ['ref-2 + Smith, Jane', "ref-1 + O'Reilly, Magdalena"],
       ["O'Reilly, Magdalena", 'Smith, Jane'],
     ],
+    [
+      ['ref-3 + Smith Jones, Jane', 'ref-2 + Smith, Jane', 'ref-4 + Smith, Jr, Alex'],
+      ['Smith, Jane', 'Smith Jones, Jane', 'Smith, Jr, Alex'],
+    ],
   ])('preserves and sorts selected names %j', async (selectedAttendees, expectedNames) => {
     const service = new AccreditedProgrammesManageAndDeliverService(
       jest.fn(),
@@ -77,6 +81,8 @@ describe('Reviewing a group session', () => {
       groupMembers: [
         { referralId: 'ref-1', crn: 'X123456', name: { forename: 'Magdalena', surname: "O'Reilly" } },
         { referralId: 'ref-2', crn: 'Y123456', name: { forename: 'Jane', surname: 'Smith' } },
+        { referralId: 'ref-3', crn: 'Z123456', name: { forename: 'Jane', surname: 'Smith Jones' } },
+        { referralId: 'ref-4', crn: 'A123456', name: { forename: 'Alex', surname: 'Smith, Jr' } },
       ],
       suggestedDate: '01/01/3055',
     })
@@ -126,10 +132,9 @@ describe('Reviewing a group session', () => {
     expect(participants).toEqual(expectedNames)
 
     await agent.post('/group-1/module-1/session-review-details').expect(302)
-    expect(service.createSessionSchedule).toHaveBeenCalledWith(
-      'user1',
-      'group-1',
-      expect.not.objectContaining({ referralNames: expect.anything() }),
-    )
+    expect(service.createSessionSchedule).toHaveBeenCalledWith('user1', 'group-1', expect.any(Object))
+    const requestBody = service.createSessionSchedule.mock.calls[0][2]
+    expect(requestBody).not.toHaveProperty('referralNames')
+    expect(requestBody).not.toHaveProperty('referralNamesSorted')
   })
 })

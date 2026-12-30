@@ -522,13 +522,16 @@ describe('Session Schedule Controller', () => {
       app = TestUtils.createTestAppWithSession(completeSessionData, { accreditedProgrammesManageAndDeliverService })
     })
 
-    it('loads the session review details page and shows data', async () => {
+    it.each([
+      { referralName: 'Daysi Cole, Antione Breitenberg, Carey Pagac' },
+      { referralNames: ['Daysi Cole', 'Antione Breitenberg', 'Carey Pagac'] },
+    ])('loads the session review details page with existing session data', async names => {
       app = TestUtils.createTestAppWithSession(
         {
           ...completeSessionData,
           sessionScheduleData: {
             ...completeSessionData.sessionScheduleData,
-            referralName: 'Daysi Cole, Antione Breitenberg, Carey Pagac',
+            ...names,
           },
         },
         { accreditedProgrammesManageAndDeliverService },

@@ -11,6 +11,7 @@ export default class SessionScheduleCyaPresenter {
           sessionName?: string
           referralName?: string
           referralNames?: string[]
+          referralNamesSorted?: boolean
           headingText?: string
           sessionScheduleType?: string
           groupOrOneToOne?: string

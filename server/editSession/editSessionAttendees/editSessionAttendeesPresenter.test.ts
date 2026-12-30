@@ -35,6 +35,37 @@ describe('EditSessionAttendeesPresenter', () => {
   const groupId = 'group-123'
   const backUrl = '/back-url'
 
+  it('preserves the original order of restricted attendees rather than sorting their hidden names', () => {
+    const presenter = new EditSessionAttendeesPresenter(
+      groupId,
+      backUrl,
+      buildSessionAttendees({
+        attendees: [
+          {
+            name: { forename: 'Zoe', surname: 'Zulu' },
+            referralId: 'ref-z',
+            crn: 'Z123',
+            currentlyAttending: false,
+            isExcluded: true,
+          },
+          {
+            name: { forename: 'Amy', surname: 'Alpha' },
+            referralId: 'ref-a',
+            crn: 'A123',
+            currentlyAttending: false,
+            isExcluded: true,
+          },
+        ],
+      }),
+    )
+
+    expect(presenter.generateAttendeeRadioOptions().map(option => option.value)).toEqual(['ref-z', 'ref-a'])
+    expect(presenter.generateAttendeeCheckboxOptions().map(option => option.value)).toEqual([
+      'ref-z + Z123',
+      'ref-a + A123',
+    ])
+  })
+
   describe('text', () => {
     it('returns page heading for session', () => {
       const presenter = new EditSessionAttendeesPresenter(groupId, backUrl, buildSessionAttendees())

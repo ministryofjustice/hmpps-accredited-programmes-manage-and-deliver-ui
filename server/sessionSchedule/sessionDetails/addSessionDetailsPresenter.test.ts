@@ -146,6 +146,30 @@ describe('AddSessionDetailsPresenter', () => {
       ])
     })
 
+    it('sorts by structured surname and preserves the order of restricted attendees', () => {
+      const presenter = new AddSessionDetailsPresenter(
+        {
+          ...sessionDetails,
+          groupMembers: [
+            { name: { forename: 'Zoe', surname: 'Zulu' }, crn: 'Z123', referralId: 'ref-z', isExcluded: true },
+            { name: { forename: 'Jane', surname: 'Smith Jones' }, crn: 'J123', referralId: 'ref-jane' },
+            { name: { forename: 'John', surname: 'Smith' }, crn: 'S123', referralId: 'ref-john' },
+            { name: { forename: 'Amy', surname: 'Alpha' }, crn: 'A123', referralId: 'ref-a', isExcluded: true },
+          ],
+        },
+        'backLinkUri',
+        null,
+        { groupOrOneToOne: 'GROUP', sessionScheduleType: 'SCHEDULED' },
+      )
+
+      expect(presenter.generateSessionAttendeesCheckboxOptions([]).map(option => option.value)).toEqual([
+        'ref-john + Smith, John',
+        'ref-jane + Smith Jones, Jane',
+        'ref-z + Z123',
+        'ref-a + A123',
+      ])
+    })
+
     it('does not expose the name of a restricted participant and disables their option', () => {
       const restrictedSessionDetails = {
         ...sessionDetails,

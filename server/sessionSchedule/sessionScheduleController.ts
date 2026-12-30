@@ -3,6 +3,7 @@ import { Request, Response } from 'express'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import sendAuditEvent from '../services/auditService'
 import { FormValidationError } from '../utils/formValidationError'
+import { comparePersonNamesSurnameForename, formatPersonNameSurnameForename } from '../utils/utils'
 
 import SessionScheduleAttendancePresenter from './sessionAttendance/sessionScheduleAttendancePresenter'
 import SessionScheduleAttendanceView from './sessionAttendance/sessionScheduleAttendanceView'
@@ -127,12 +128,30 @@ export default class SessionScheduleController extends BaseController {
       } else {
         const whoValue = req.body['session-details-who']
         const selectedAttendees: string[] = Array.isArray(whoValue) ? whoValue : [whoValue]
-        const names = selectedAttendees.map(idAndName => {
-          const separator = idAndName.indexOf('+')
-          if (separator < 0) throw new Error('Selected attendee is missing a name separator')
-          return idAndName.slice(separator + 1).trim()
-        })
         const isGroupSession = sessionScheduleData.groupOrOneToOne?.toUpperCase() === 'GROUP'
+        let referralName: string | undefined
+        let referralNames: string[] | undefined
+        if (isGroupSession) {
+          const details = await this.accreditedProgrammesManageAndDeliverService.getIndividualSessionDetails(
+            username,
+            groupId,
+            moduleId,
+          )
+          referralNames = data.paramsForUpdate.referralIds
+            .map(referralId => {
+              const attendee = details.groupMembers.find(member => member.referralId === referralId)
+              if (!attendee || attendee.isExcluded) {
+                throw new Error('Selected attendee is no longer available for this session')
+              }
+              return attendee.name
+            })
+            .sort(comparePersonNamesSurnameForename)
+            .map(formatPersonNameSurnameForename)
+        } else {
+          const separator = selectedAttendees[0].indexOf('+')
+          if (separator < 0) throw new Error('Selected attendee is missing a name separator')
+          referralName = selectedAttendees[0].slice(separator + 1).trim()
+        }
 
         req.session.sessionScheduleData = {
           ...sessionScheduleData,
@@ -141,8 +160,9 @@ export default class SessionScheduleController extends BaseController {
           startDate: data.paramsForUpdate.startDate,
           startTime: data.paramsForUpdate.startTime,
           endTime: data.paramsForUpdate.endTime,
-          referralName: isGroupSession ? undefined : names[0],
-          referralNames: isGroupSession ? names : undefined,
+          referralName,
+          referralNames,
+          referralNamesSorted: isGroupSession,
         }
         return res.redirect(`/${groupId}/${moduleId}/session-review-details`)
       }
@@ -176,6 +196,7 @@ export default class SessionScheduleController extends BaseController {
         sessionName,
         referralName,
         referralNames,
+        referralNamesSorted,
         selectedSession,
         headingText,
         groupOrOneToOne,

@@ -7,7 +7,7 @@ import { CheckboxesArgsItem, RadiosArgsItem, SelectArgsItem } from '../../utils/
 import { FormValidationError } from '../../utils/formValidationError'
 import PresenterUtils from '../../utils/presenterUtils'
 import ViewUtils from '../../utils/viewUtils'
-import { formatPersonName, formatPersonNameSurnameForename } from '../../utils/utils'
+import { comparePersonNamesSurnameForename, formatPersonName, formatPersonNameSurnameForename } from '../../utils/utils'
 
 export default class AddSessionDetailsPresenter {
   constructor(
@@ -115,10 +115,8 @@ export default class AddSessionDetailsPresenter {
       const isScheduledGroupSession =
         this.createSessionDetailsFormData?.groupOrOneToOne?.toUpperCase() === 'GROUP' &&
         this.createSessionDetailsFormData?.sessionScheduleType?.toUpperCase() === 'SCHEDULED'
-      return (
-        excludedOrder ||
-        (isScheduledGroupSession ? this.formatAttendeeName(a.name).localeCompare(this.formatAttendeeName(b.name)) : 0)
-      )
+      if (excludedOrder !== 0 || this.isExcludedMember(a) || !isScheduledGroupSession) return excludedOrder
+      return comparePersonNamesSurnameForename(a.name, b.name)
     })
   }
 
