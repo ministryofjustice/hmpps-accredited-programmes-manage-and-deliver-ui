@@ -143,12 +143,55 @@ describe('SessionScheduleAttendancePresenter', () => {
 
       expect(firstModuleContent).toContain('Session 1: Introduction')
       expect(firstModuleContent).toContain('One-to-one')
-      expect(firstModuleContent).toContain('John Doe<br/> Jane Smith')
+      expect(firstModuleContent).toContain('Doe, John<br/> Smith, Jane')
       expect(firstModuleContent).toContain('15 March 2025')
       expect(firstModuleContent).toContain('9:30am to 11:00am')
       expect(firstModuleContent).toContain(
         'Facilitator 1<span class="govuk-!-display-block govuk-!-margin-bottom-1"></span>Facilitator 2',
       )
+    })
+
+    it('escapes participant names in the participants column', () => {
+      const data = {
+        ...mockGroupSessionsData,
+        modules: [
+          {
+            ...mockGroupSessionsData.modules![0],
+            sessions: [
+              {
+                ...mockGroupSessionsData.modules![0].sessions![0],
+                participants: [{ name: { forename: 'Jo & Pat', surname: '<Smith>' } }],
+              },
+            ],
+          },
+        ],
+      }
+      const presenter = new SessionScheduleAttendancePresenter(groupId, data)
+
+      expect(presenter.getAccordionItems()[0].content.html).toContain('&lt;Smith&gt;, Jo &amp; Pat')
+    })
+
+    it('sorts participants by surname, then forename, without changing the source order', () => {
+      const participants = [
+        { name: { forename: 'Amy', surname: 'Smith' } },
+        { name: { forename: 'Zoe', surname: 'Adams' } },
+        { name: { forename: 'Ben', surname: 'smith' } },
+        { name: { forename: 'Alice', surname: 'Smith' } },
+      ]
+      const data = {
+        ...mockGroupSessionsData,
+        modules: [
+          {
+            ...mockGroupSessionsData.modules![0],
+            sessions: [{ ...mockGroupSessionsData.modules![0].sessions![0], participants }],
+          },
+        ],
+      }
+
+      const content = new SessionScheduleAttendancePresenter(groupId, data).getAccordionItems()[0].content.html
+
+      expect(content).toContain('Adams, Zoe<br/> Smith, Alice<br/> Smith, Amy<br/> smith, Ben')
+      expect(participants.map(participant => participant.name.forename)).toEqual(['Amy', 'Zoe', 'Ben', 'Alice'])
     })
 
     it('uses the session start and end times in the sortable date value', () => {
@@ -392,6 +435,60 @@ describe('SessionScheduleAttendancePresenter', () => {
       const firstModuleContent = accordionItems[0].content.html
 
       expect(firstModuleContent).toContain(`href="/${groupId}/session-1/getting-started-one-to-one"`)
+    })
+
+    it.each([
+      ['One-to-one', false, 'Getting started one-to-one'],
+      ['One-to-one', true, 'Getting started one-to-one catch-up'],
+      ['Individual', false, 'Pre-group review'],
+    ])('displays the participant surname first for %s sessions: %s', (type, isCatchup, title) => {
+      const data = {
+        ...mockGroupSessionsData,
+        modules: [
+          {
+            ...mockGroupSessionsData.modules![0],
+            sessions: [
+              {
+                ...mockGroupSessionsData.modules![0].sessions![0],
+                name: `Magdalena O'Reilly (X123456): ${title}`,
+                type,
+                isCatchup,
+                participants: [{ name: { forename: 'Magdalena', surname: "O'Reilly" }, crn: 'X123456' }],
+              },
+            ],
+          },
+        ],
+      }
+
+      const content = new SessionScheduleAttendancePresenter(groupId, data).getAccordionItems()[0].content.html
+      const slug = title.toLowerCase().replaceAll(' ', '-')
+      expect(content).toContain(`href="/${groupId}/session-1/${slug}">O&#39;Reilly, Magdalena (X123456): ${title}</a>`)
+    })
+
+    it.each([
+      ['Group', 'Jane Smith (X123456): Group session'],
+      ['One-to-one', 'Another person (X123456): One-to-one'],
+      ['One-to-one', 'One-to-one'],
+    ])('preserves %s session names when there is no matching individual prefix', (type, name) => {
+      const data = {
+        ...mockGroupSessionsData,
+        modules: [
+          {
+            ...mockGroupSessionsData.modules![0],
+            sessions: [
+              {
+                ...mockGroupSessionsData.modules![0].sessions![0],
+                name,
+                type,
+                participants: [{ name: { forename: 'Jane', surname: 'Smith' }, crn: 'X123456' }],
+              },
+            ],
+          },
+        ],
+      }
+
+      const content = new SessionScheduleAttendancePresenter(groupId, data).getAccordionItems()[0].content.html
+      expect(content).toContain(`>${name}</a>`)
     })
 
     it('shows the original session type when catch-up is false', () => {
@@ -735,13 +832,13 @@ describe('SessionScheduleAttendancePresenter', () => {
               {
                 ...mockGroupSessionsData.modules![0].sessions![0],
                 participants: [
-                  { name: { forename: 'John', surname: 'Doe' } },
                   {
                     name: { forename: 'Restricted', surname: 'Person' },
                     crn: 'X999999',
                     isLimitedAccessOffender: true,
                     isExcluded: true,
                   },
+                  { name: { forename: 'John', surname: 'Doe' } },
                 ],
               },
             ],
@@ -752,9 +849,10 @@ describe('SessionScheduleAttendancePresenter', () => {
       const content = presenter.getAccordionItems()[0].content.html
 
       expect(content).toContain(
-        'John Doe<br/> <span aria-hidden="true">X999999</span><span class="govuk-visually-hidden">X 9 9 9 9 9 9</span>',
+        'Doe, John<br/> <span aria-hidden="true">X999999</span><span class="govuk-visually-hidden">X 9 9 9 9 9 9</span>',
       )
       expect(content).not.toContain('Restricted Person')
+      expect(content).not.toContain('Person, Restricted')
     })
   })
 
@@ -868,7 +966,7 @@ describe('SessionScheduleAttendancePresenter', () => {
       const accordionItems = presenter.getAccordionItems()
       const content = accordionItems[0].content.html
 
-      expect(content).toContain('Session & Assessment (Part 1)')
+      expect(content).toContain('Session &amp; Assessment (Part 1)')
     })
 
     it('handles whitespace-only module names gracefully', () => {

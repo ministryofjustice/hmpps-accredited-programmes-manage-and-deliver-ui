@@ -63,13 +63,13 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeRadioOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
           value: 'referral-1',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
+          html: 'Smith, Jane (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
           value: 'referral-2',
           checked: false,
           disabled: false,
@@ -109,13 +109,13 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeRadioOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
           value: 'referral-1',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
+          html: 'Smith, Jane (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
           value: 'referral-2',
           checked: true,
           disabled: false,
@@ -149,7 +149,7 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeRadioOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
           value: 'referral-1',
           checked: true,
           disabled: false,
@@ -168,14 +168,14 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeCheckboxOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)<p class="govuk-!-margin-bottom-0">You cannot remove someone from a session that has already taken place.</p>',
-          value: 'referral-1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)<p class="govuk-!-margin-bottom-0">You cannot remove someone from a session that has already taken place.</p>',
+          value: 'referral-1 + Doe, John',
           checked: true,
           disabled: true,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
-          value: 'referral-2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
+          value: 'referral-2 + Smith, Jane',
           checked: false,
           disabled: false,
         },
@@ -184,19 +184,54 @@ describe('EditSessionAttendeesPresenter', () => {
   })
 
   describe('generateAttendeeCheckboxOptions', () => {
+    it('orders non-restricted attendees alphabetically by surname', () => {
+      const presenter = new EditSessionAttendeesPresenter(
+        groupId,
+        backUrl,
+        buildSessionAttendees({
+          attendees: [
+            {
+              name: { forename: 'Alice', surname: 'Zimmerman' },
+              referralId: 'referral-3',
+              crn: 'Z123456',
+              currentlyAttending: false,
+            },
+            {
+              name: { forename: 'Jane', surname: 'Smith' },
+              referralId: 'referral-2',
+              crn: 'Y654321',
+              currentlyAttending: false,
+            },
+            {
+              name: { forename: 'John', surname: 'Doe' },
+              referralId: 'referral-1',
+              crn: 'X123456',
+              currentlyAttending: false,
+            },
+          ],
+        }),
+      )
+
+      expect(presenter.generateAttendeeCheckboxOptions().map(option => option.value)).toEqual([
+        'referral-1 + Doe, John',
+        'referral-2 + Smith, Jane',
+        'referral-3 + Zimmerman, Alice',
+      ])
+    })
+
     it('pre-selects the currently attending attendee', () => {
       const presenter = new EditSessionAttendeesPresenter(groupId, backUrl, buildSessionAttendees())
 
       expect(presenter.generateAttendeeCheckboxOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
-          value: 'referral-1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          value: 'referral-1 + Doe, John',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
-          value: 'referral-2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
+          value: 'referral-2 + Smith, Jane',
           checked: false,
           disabled: false,
         },
@@ -235,14 +270,14 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeCheckboxOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
-          value: 'referral-1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          value: 'referral-1 + Doe, John',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
-          value: 'referral-2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y654321</span><span class="govuk-visually-hidden">Y 6 5 4 3 2 1</span>)',
+          value: 'referral-2 + Smith, Jane',
           checked: true,
           disabled: false,
         },
@@ -275,8 +310,8 @@ describe('EditSessionAttendeesPresenter', () => {
 
       expect(presenter.generateAttendeeCheckboxOptions()).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
-          value: 'referral-1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X123456</span><span class="govuk-visually-hidden">X 1 2 3 4 5 6</span>)',
+          value: 'referral-1 + Doe, John',
           checked: true,
           disabled: false,
         },

@@ -395,7 +395,8 @@ describe('editSession', () => {
         .expect(200)
         .expect(res => {
           expect(res.text).not.toContain('Secret Person')
-          expect(res.text).toContain('Alex River')
+          expect(res.text).not.toContain('Person, Secret')
+          expect(res.text).toContain('River, Alex')
           expect(res.text).toContain('S999999999')
           expect(res.text).toContain('Restricted participants')
           expect(res.text).toContain('You cannot add attendance or session notes for restricted access participants.')
@@ -440,9 +441,10 @@ describe('editSession', () => {
           const scheduledToAttendValue = res.text.match(
             /Scheduled to attend[\s\S]*?<dd class="govuk-summary-list__value">([\s\S]*?)<\/dd>/,
           )?.[1]
-          expect(scheduledToAttendValue).toContain('Alex River')
+          expect(scheduledToAttendValue).toContain('River, Alex')
           expect(scheduledToAttendValue).toContain('S999999999')
           expect(scheduledToAttendValue).not.toContain('Secret Person')
+          expect(scheduledToAttendValue).not.toContain('Person, Secret')
         })
     })
 

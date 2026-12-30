@@ -7,6 +7,30 @@ afterEach(() => {
 })
 
 describe('GroupAllocationsPresenter', () => {
+  it.each([
+    [GroupAllocationsPageSection.Allocated, 'generateAllocatedTableArgs'],
+    [GroupAllocationsPageSection.Waitlist, 'generateWaitlistTableArgs'],
+  ] as const)('safely displays surname-first names in section %s', (section, method) => {
+    const base = ProgrammeGroupOverviewFactory.allocatedList().build()
+    const group = {
+      ...base,
+      pagedGroupData: {
+        ...base.pagedGroupData,
+        content: [{ ...base.pagedGroupData.content[0], personName: { forename: 'Jo & Pat', surname: "O'Reilly" } }],
+      },
+    }
+    const presenter = new GroupAllocationsPresenter(section, group, '1234', GroupAllocationsFilter.empty())
+    const [selection, name] = presenter[method]()[0]
+
+    expect(selection).toEqual(expect.objectContaining({ html: expect.stringContaining('O&#39;Reilly, Jo &amp; Pat') }))
+    expect(name).toEqual(
+      expect.objectContaining({
+        html: expect.stringContaining('>O&#39;Reilly, Jo &amp; Pat</a>'),
+        attributes: { 'data-sort-value': "O'Reilly, Jo & Pat" },
+      }),
+    )
+  })
+
   describe('pageTitle', () => {
     it('returns "Group allocations" when section is Allocated', () => {
       const filterObject = GroupAllocationsFilter.empty()
@@ -92,14 +116,14 @@ describe('GroupAllocationsPresenter', () => {
                   <div class="govuk-radios__item">
                     <input id='39fde7e8-d2e3-472b-8364-5848bf673aa6' value='39fde7e8-d2e3-472b-8364-5848bf673aa6' type="radio" name="add-to-group" class="govuk-radios__input">
                     <label class="govuk-label govuk-radios__label" for="39fde7e8-d2e3-472b-8364-5848bf673aa6">
-                      <span class="govuk-visually-hidden">Add Edgar Schiller to the group</span>
+                      <span class="govuk-visually-hidden">Add Schiller, Edgar to the group</span>
                     </label>
                   </div>
                  </div>`,
           },
           {
-            html: `<a href="/referral-details/39fde7e8-d2e3-472b-8364-5848bf673aa6/personal-details">Edgar Schiller</a><p class="govuk-!-margin-bottom-0"> <span aria-hidden="true">X718250</span><span class="govuk-visually-hidden">X 7 1 8 2 5 0</span></p>`,
-            attributes: { 'data-sort-value': 'Edgar Schiller' },
+            html: `<a href="/referral-details/39fde7e8-d2e3-472b-8364-5848bf673aa6/personal-details">Schiller, Edgar</a><p class="govuk-!-margin-bottom-0"> <span aria-hidden="true">X718250</span><span class="govuk-visually-hidden">X 7 1 8 2 5 0</span></p>`,
+            attributes: { 'data-sort-value': 'Schiller, Edgar' },
           },
 
           {
@@ -121,14 +145,14 @@ describe('GroupAllocationsPresenter', () => {
                   <div class="govuk-radios__item">
                     <input id='ae43bc75-b96e-496b-b9da-20ea327d7909' value='ae43bc75-b96e-496b-b9da-20ea327d7909' type="radio" name="add-to-group" class="govuk-radios__input">
                     <label class="govuk-label govuk-radios__label" for="ae43bc75-b96e-496b-b9da-20ea327d7909">
-                      <span class="govuk-visually-hidden">Add Roy Kloss to the group</span>
+                      <span class="govuk-visually-hidden">Add Kloss, Roy to the group</span>
                     </label>
                   </div>
                  </div>`,
           },
           {
-            html: `<a href="/referral-details/ae43bc75-b96e-496b-b9da-20ea327d7909/personal-details">Roy Kloss</a><p class="govuk-!-margin-bottom-0"> <span aria-hidden="true">X718255</span><span class="govuk-visually-hidden">X 7 1 8 2 5 5</span></p><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
-            attributes: { 'data-sort-value': 'Roy Kloss' },
+            html: `<a href="/referral-details/ae43bc75-b96e-496b-b9da-20ea327d7909/personal-details">Kloss, Roy</a><p class="govuk-!-margin-bottom-0"> <span aria-hidden="true">X718255</span><span class="govuk-visually-hidden">X 7 1 8 2 5 5</span></p><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
+            attributes: { 'data-sort-value': 'Kloss, Roy' },
           },
 
           {
@@ -264,14 +288,14 @@ describe('GroupAllocationsPresenter', () => {
                   <div class="govuk-radios__item">
                     <input id='X718250' value='39fde7e8-d2e3-472b-8364-5848bf673aa6' type="radio" name="remove-from-group" class="govuk-radios__input">
                     <label class="govuk-label govuk-radios__label" for="X718250">
-                      <span class="govuk-visually-hidden">Remove Edgar Schiller from the group</span>
+                      <span class="govuk-visually-hidden">Remove Schiller, Edgar from the group</span>
                     </label>
                   </div>
                  </div>`,
           },
           {
-            html: `<a href="/referral-details/39fde7e8-d2e3-472b-8364-5848bf673aa6/personal-details">Edgar Schiller</a><p class="govuk-!-margin-bottom-0"><span aria-hidden="true">X718250</span><span class="govuk-visually-hidden">X 7 1 8 2 5 0</span></p>`,
-            attributes: { 'data-sort-value': 'Edgar Schiller' },
+            html: `<a href="/referral-details/39fde7e8-d2e3-472b-8364-5848bf673aa6/personal-details">Schiller, Edgar</a><p class="govuk-!-margin-bottom-0"><span aria-hidden="true">X718250</span><span class="govuk-visually-hidden">X 7 1 8 2 5 0</span></p>`,
+            attributes: { 'data-sort-value': 'Schiller, Edgar' },
           },
 
           {
@@ -287,14 +311,14 @@ describe('GroupAllocationsPresenter', () => {
                   <div class="govuk-radios__item">
                     <input id='X718255' value='ae43bc75-b96e-496b-b9da-20ea327d7909' type="radio" name="remove-from-group" class="govuk-radios__input">
                     <label class="govuk-label govuk-radios__label" for="X718255">
-                      <span class="govuk-visually-hidden">Remove Roy Kloss from the group</span>
+                      <span class="govuk-visually-hidden">Remove Kloss, Roy from the group</span>
                     </label>
                   </div>
                  </div>`,
           },
           {
-            html: `<a href="/referral-details/ae43bc75-b96e-496b-b9da-20ea327d7909/personal-details">Roy Kloss</a><p class="govuk-!-margin-bottom-0"><span aria-hidden="true">X718255</span><span class="govuk-visually-hidden">X 7 1 8 2 5 5</span></p><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
-            attributes: { 'data-sort-value': 'Roy Kloss' },
+            html: `<a href="/referral-details/ae43bc75-b96e-496b-b9da-20ea327d7909/personal-details">Kloss, Roy</a><p class="govuk-!-margin-bottom-0"><span aria-hidden="true">X718255</span><span class="govuk-visually-hidden">X 7 1 8 2 5 5</span></p><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
+            attributes: { 'data-sort-value': 'Kloss, Roy' },
           },
 
           {

@@ -86,8 +86,8 @@ export default class AddSessionDetailsPresenter {
     const hasSelectedValues = selectedValue && selectedValue.length > 0
 
     return this.sortGroupMembersByExcluded().map(member => ({
-      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(formatPersonName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
-      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : formatPersonName(member.name)}`,
+      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(this.formatAttendeeName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
+      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : this.formatAttendeeName(member.name)}`,
       checked: hasSelectedValues ? selectedValue.includes(member.referralId) : false,
       disabled: this.isExcludedMember(member),
     }))
@@ -97,11 +97,15 @@ export default class AddSessionDetailsPresenter {
     const hasSelectedValues = selectedValue && selectedValue.length > 0
 
     return this.sortGroupMembersByExcluded().map(member => ({
-      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(formatPersonName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
+      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(this.formatAttendeeName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
       value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : formatPersonName(member.name)}`,
       checked: hasSelectedValues ? selectedValue.includes(member.referralId) : false,
       disabled: this.isExcludedMember(member),
     }))
+  }
+
+  private formatAttendeeName(name: { forename: string; surname: string }): string {
+    return `${name.surname}, ${name.forename}`.trim()
   }
 
   // Keeps excluded/restricted members visible but always last in the list
@@ -113,7 +117,7 @@ export default class AddSessionDetailsPresenter {
         this.createSessionDetailsFormData?.sessionScheduleType?.toUpperCase() === 'SCHEDULED'
       return (
         excludedOrder ||
-        (isScheduledGroupSession ? formatPersonName(a.name).localeCompare(formatPersonName(b.name)) : 0)
+        (isScheduledGroupSession ? this.formatAttendeeName(a.name).localeCompare(this.formatAttendeeName(b.name)) : 0)
       )
     })
   }

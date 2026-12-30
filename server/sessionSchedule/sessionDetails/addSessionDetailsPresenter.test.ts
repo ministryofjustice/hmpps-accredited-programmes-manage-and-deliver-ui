@@ -63,14 +63,14 @@ describe('AddSessionDetailsPresenter', () => {
 
       expect(options).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
-          value: 'ref1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
+          value: 'ref1 + Doe, John',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
-          value: 'ref2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
+          value: 'ref2 + Smith, Jane',
           checked: false,
           disabled: false,
         },
@@ -109,7 +109,7 @@ describe('AddSessionDetailsPresenter', () => {
 
       const options = presenter.generateSessionAttendeesRadioOptions([])
 
-      expect(options.map(option => option.value)).toEqual(['ref2 + John Doe', 'ref3 + Jane Smith', 'ref1 + X12345'])
+      expect(options.map(option => option.value)).toEqual(['ref2 + Doe, John', 'ref3 + Smith, Jane', 'ref1 + X12345'])
     })
   })
 
@@ -120,13 +120,13 @@ describe('AddSessionDetailsPresenter', () => {
 
       expect(options).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
+          html: 'Doe, John (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
           value: 'ref1 + John Doe',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
+          html: 'Smith, Jane (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
           value: 'ref2 + Jane Smith',
           checked: false,
           disabled: false,
@@ -141,8 +141,8 @@ describe('AddSessionDetailsPresenter', () => {
       })
 
       expect(presenter.generateSessionAttendeesCheckboxOptions([]).map(option => option.value)).toEqual([
-        'ref2 + Jane Smith',
         'ref1 + John Doe',
+        'ref2 + Jane Smith',
       ])
     })
 

@@ -6,7 +6,12 @@ import {
 } from '@manage-and-deliver-api'
 import { AccordionArgsItem } from '../../utils/govukFrontendTypes'
 import { MojAlertComponentArgs } from '../../interfaces/alertComponentArgs'
-import { convertToUrlFriendlyKebabCase, getEditSessionRouteTitle, formatPersonName } from '../../utils/utils'
+import {
+  convertToUrlFriendlyKebabCase,
+  getEditSessionRouteTitle,
+  formatPersonName,
+  formatPersonNameSurnameForename,
+} from '../../utils/utils'
 import ViewUtils from '../../utils/viewUtils'
 import GroupServiceLayoutPresenter, {
   GroupServiceNavigationValues,
@@ -176,11 +181,42 @@ export default class SessionScheduleAttendancePresenter extends GroupServiceLayo
     return session.type?.toLowerCase().includes('group') ? 0 : 1
   }
 
+  private sessionNameForDisplay(session: ProgrammeGroupModuleSessionsResponseGroupSession): string {
+    const name = session.name || ''
+    const type = session.type?.trim().toLowerCase() || ''
+    const participant = session.participants?.length === 1 ? session.participants[0] : undefined
+    if (
+      !['individual', 'one-to-one', 'one_to_one'].includes(type) ||
+      !participant ||
+      participant.isExcluded ||
+      !participant.name.forename ||
+      !participant.name.surname
+    ) {
+      return name
+    }
+
+    const originalName = formatPersonName(participant.name)
+    if (!name.startsWith(`${originalName}:`) && !name.startsWith(`${originalName} (`)) return name
+
+    return `${formatPersonNameSurnameForename(participant.name)}${name.slice(originalName.length)}`
+  }
+
   private sessionTableRow(session: ProgrammeGroupModuleSessionsResponseGroupSession): string {
     const participants = session.participants?.length
-      ? session.participants
+      ? [...session.participants]
+          .sort((a, b) => {
+            const excludedOrder = Number(Boolean(a.isExcluded)) - Number(Boolean(b.isExcluded))
+            if (excludedOrder !== 0 || a.isExcluded) return excludedOrder
+
+            return (
+              a.name.surname.localeCompare(b.name.surname, undefined, { sensitivity: 'base' }) ||
+              a.name.forename.localeCompare(b.name.forename, undefined, { sensitivity: 'base' })
+            )
+          })
           .map((participant: Participant) =>
-            participant.isExcluded ? ViewUtils.crnHtml(participant.crn ?? '') : formatPersonName(participant.name),
+            participant.isExcluded
+              ? ViewUtils.crnHtml(participant.crn ?? '')
+              : ViewUtils.escape(formatPersonNameSurnameForename(participant.name)),
           )
           .join('<br/> ')
       : ''
@@ -209,7 +245,7 @@ export default class SessionScheduleAttendancePresenter extends GroupServiceLayo
 
     return `
     <tr class="govuk-table__row">
-      <td class="govuk-table__cell"><a href="/${this.groupId}/${session.id}/${sessionSlug}">${session.name || ''}</a></td>
+      <td class="govuk-table__cell"><a href="/${this.groupId}/${session.id}/${sessionSlug}">${ViewUtils.escape(this.sessionNameForDisplay(session))}</a></td>
       <td class="govuk-table__cell">${this.isCatchupSession(session) ? 'Catch-up' : session.type || ''}</td>
       <td class="govuk-table__cell">${participants}</td>
       <td class="govuk-table__cell" data-sort-value="${dateSortValue}">${session.dateOfSession || ''}</td>

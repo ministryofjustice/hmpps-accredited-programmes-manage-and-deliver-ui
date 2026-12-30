@@ -4,8 +4,7 @@ import SessionNotesPresenter from './sessionNotesPresenter'
 type NotesBodySection = Array<{
   html: string
   data?: {
-    sessionName: string
-    moduleName: string
+    sessionDetailsLinkText: string
     sessionDetailsHref: string
     sessionDate: string
     attendance: string
@@ -19,8 +18,7 @@ export default class SessionNotesView {
     return [
       {
         data: {
-          sessionName: this.presenter.text.sessionName,
-          moduleName: this.presenter.sessionNotesData.moduleName,
+          sessionDetailsLinkText: this.presenter.sessionDetailsLinkText,
           sessionDetailsHref: this.presenter.sessionDetailsHref,
           sessionDate: this.presenter.sessionNotesData.sessionDate ?? '',
           attendance: this.presenter.attendanceOptionText.attendanceState,

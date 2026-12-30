@@ -5,7 +5,7 @@ import { PrimaryNavigationTab } from '../shared/routes/layoutPresenter'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import { FormValidationError } from '../utils/formValidationError'
 import SessionNotesView from './sessionNotesView'
-import SessionNotesPresenter, { SessionNotesData } from './sessionNotesPresenter'
+import SessionNotesPresenter, { isPreOrPostProgrammeSession, SessionNotesData } from './sessionNotesPresenter'
 import sendAuditEvent from '../services/auditService'
 
 export default class SessionNotesController extends BaseController {
@@ -42,6 +42,9 @@ export default class SessionNotesController extends BaseController {
       })
     }
     const sessionNotesBffData = await this.getSessionNotesData(req, username, sessionId, referralId)
+    const preOrPostProgrammeIsCatchup = isPreOrPostProgrammeSession(sessionNotesBffData.moduleName)
+      ? (await this.accreditedProgrammesManageAndDeliverService.getSessionDetails(username, sessionId)).isCatchup
+      : undefined
 
     const sessionNotesData: SessionNotesData = {
       ...sessionNotesBffData,
@@ -50,6 +53,7 @@ export default class SessionNotesController extends BaseController {
       source,
       isSaved: req.query.saved === 'true',
       personOnProbationName: (req.query.personOnProbationName as string | undefined) || undefined,
+      preOrPostProgrammeIsCatchup,
     }
 
     return this.renderSessionNotesPage(res, sessionNotesData)

@@ -28,6 +28,22 @@ beforeEach(() => {
 })
 
 describe('groupOverview', () => {
+  it.each([
+    ['allocations', 'getGroupAllocatedMembers'],
+    ['waitlist', 'getGroupWaitlistMembers'],
+  ] as const)('requests surname and forename ordering on later %s pages', async (tab, serviceMethod) => {
+    accreditedProgrammesManageAndDeliverService[serviceMethod].mockResolvedValue(ProgrammeGroupOverviewFactory.build())
+
+    await request(app).get(`/group/1234/${tab}?page=2`).expect(200)
+
+    expect(accreditedProgrammesManageAndDeliverService[serviceMethod]).toHaveBeenCalledWith(
+      'user1',
+      '1234',
+      { page: 1, size: 20, sort: ['personSurname,asc', 'personForename,asc', 'referralId,asc'] },
+      {},
+    )
+  })
+
   describe(`GET /group/:groupId/waitlist`, () => {
     it('loads the initial page to view the waitlist', async () => {
       const programmeGroupOverview = ProgrammeGroupOverviewFactory.build()
@@ -56,7 +72,7 @@ describe('groupOverview', () => {
           expect(accreditedProgrammesManageAndDeliverService.getGroupWaitlistMembers).toHaveBeenCalledWith(
             'user1',
             '1234',
-            { page: 0, size: 20 },
+            { page: 0, size: 20, sort: ['personSurname,asc', 'personForename,asc', 'referralId,asc'] },
             {},
           )
         })
@@ -91,7 +107,7 @@ describe('groupOverview', () => {
           expect(accreditedProgrammesManageAndDeliverService.getGroupAllocatedMembers).toHaveBeenCalledWith(
             'user1',
             '1234',
-            { page: 0, size: 20 },
+            { page: 0, size: 20, sort: ['personSurname,asc', 'personForename,asc', 'referralId,asc'] },
             {},
           )
         })

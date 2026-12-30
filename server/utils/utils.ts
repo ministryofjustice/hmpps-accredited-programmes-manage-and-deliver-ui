@@ -27,6 +27,9 @@ export const initialiseName = (fullName?: string): string | null => {
 export const formatPersonName = (personName: { forename: string; surname: string }): string =>
   `${personName.forename} ${personName.surname}`.trim()
 
+export const formatPersonNameSurnameForename = (personName: { forename: string; surname: string }): string =>
+  personName.surname ? `${personName.surname}, ${personName.forename}`.trim() : personName.forename
+
 export const formatCohort = (cohort?: string): string | null => {
   const formatted = cohort
     .toLowerCase() // convert to lowercase

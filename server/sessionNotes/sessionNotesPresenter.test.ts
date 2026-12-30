@@ -195,6 +195,84 @@ describe('SessionNotesPresenter', () => {
     )
   })
 
+  it.each([
+    ['Pre-group one-to-one', 'Doe, Jane: Pre-group one-to-one'],
+    ['Pre-group one-to-one catch-up', 'Doe, Jane: Pre-group one-to-one catch-up'],
+    ['Jane Doe: Getting started one-to-one', 'Doe, Jane: Getting started one-to-one'],
+    ['Doe, Jane: Getting started one-to-one', 'Doe, Jane: Getting started one-to-one'],
+    ['Pre-group one-to-one: Review', 'Doe, Jane: Pre-group one-to-one: Review'],
+    ['Building Motivation', 'Getting started: Building Motivation'],
+  ])('returns the session link label for %s', (sessionName, expected) => {
+    expect(new SessionNotesPresenter(buildData({ sessionName })).sessionDetailsLinkText).toBe(expected)
+  })
+
+  it.each([
+    [false, 'Post-programme review', 'post-programme-review'],
+    [true, 'Post-programme review catch-up', 'post-programme-review-catch-up'],
+  ])('uses the post-programme review catch-up status %s in the summary link', (isCatchup, title, slug) => {
+    const presenter = new SessionNotesPresenter(
+      buildData({
+        moduleName: 'Post-programme reviews',
+        sessionName: 'Post-programme review',
+        preOrPostProgrammeIsCatchup: isCatchup,
+      }),
+    )
+
+    expect(presenter.sessionDetailsLinkText).toBe(`Doe, Jane: ${title} notes`)
+    expect(presenter.sessionDetailsHref).toBe(
+      `/b2c3d4e5-f6a7-8901-bcde-f23456789012/c3d4e5f6-a7b8-9012-cdef-345678901234/${slug}`,
+    )
+  })
+
+  it('does not duplicate a catch-up suffix already present in the session name', () => {
+    const presenter = new SessionNotesPresenter(
+      buildData({
+        moduleName: 'Post-programme reviews',
+        sessionName: 'Post-programme review catch-up',
+        preOrPostProgrammeIsCatchup: true,
+      }),
+    )
+
+    expect(presenter.sessionDetailsLinkText).toBe('Doe, Jane: Post-programme review catch-up notes')
+  })
+
+  it.each([
+    [false, 'Pre-group one-to-one', 'pre-group-one-to-one'],
+    [true, 'Pre-group one-to-one catch-up', 'pre-group-one-to-one-catch-up'],
+  ])('uses the pre-group catch-up status %s throughout the page', (isCatchup, title, slug) => {
+    const presenter = new SessionNotesPresenter(
+      buildData({
+        moduleName: 'Pre-group one-to-ones',
+        sessionName: 'Pre-group one-to-one',
+        pageTitle: 'Jane Doe: Pre-group one-to-one session notes',
+        preOrPostProgrammeIsCatchup: isCatchup,
+        source: 'edit-session',
+      }),
+    )
+
+    expect(presenter.text.headingText).toBe(`Jane Doe: ${title} session notes`)
+    expect(presenter.pageTitle).toBe(`${title} attendance and session notes`)
+    expect(presenter.sessionDetailsLinkText).toBe(`Doe, Jane: ${title}`)
+    expect(presenter.sessionDetailsHref).toBe(
+      `/b2c3d4e5-f6a7-8901-bcde-f23456789012/c3d4e5f6-a7b8-9012-cdef-345678901234/${slug}`,
+    )
+    expect(presenter.backLinkArgs.href).toBe(presenter.sessionDetailsHref)
+  })
+
+  it('does not duplicate catch-up in a pre-group title supplied by the API', () => {
+    const presenter = new SessionNotesPresenter(
+      buildData({
+        moduleName: 'Pre-group one-to-ones',
+        sessionName: 'Pre-group one-to-one catch-up',
+        pageTitle: 'Jane Doe: Pre-group one-to-one catch-up session notes',
+        preOrPostProgrammeIsCatchup: true,
+      }),
+    )
+
+    expect(presenter.text.headingText).toBe('Jane Doe: Pre-group one-to-one catch-up session notes')
+    expect(presenter.sessionDetailsLinkText).toBe('Doe, Jane: Pre-group one-to-one catch-up')
+  })
+
   it('returns field error message when session notes validation fails', () => {
     const presenter = new SessionNotesPresenter(buildData(), {
       errors: [

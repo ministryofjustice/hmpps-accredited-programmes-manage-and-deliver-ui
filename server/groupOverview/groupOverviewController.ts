@@ -12,6 +12,8 @@ import BaseController from '../shared/baseController'
 import sendAuditEvent from '../services/auditService'
 import RetainedFilters from '../shared/filters/retainedFilters'
 
+const groupMemberSort = ['personSurname,asc', 'personForename,asc', 'referralId,asc']
+
 export default class GroupOverviewController extends BaseController {
   protected readonly primaryNavigationTab = PrimaryNavigationTab.Groups
 
@@ -47,6 +49,7 @@ export default class GroupOverviewController extends BaseController {
       {
         page: pageNumber ? Number(pageNumber) - 1 : 0,
         size: 20,
+        sort: groupMemberSort,
       },
       filter.params,
     )
@@ -115,6 +118,7 @@ export default class GroupOverviewController extends BaseController {
       {
         page: pageNumber ? Number(pageNumber) - 1 : 0,
         size: 20,
+        sort: groupMemberSort,
       },
       filter.params,
     )
