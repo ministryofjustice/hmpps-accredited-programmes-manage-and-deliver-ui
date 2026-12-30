@@ -12,6 +12,7 @@ export default class EditSessionAttendeesPresenter {
     readonly sessionAttendees: EditSessionAttendeesResponse,
     private readonly validationError: FormValidationError | null = null,
     private readonly isSessionInPast: boolean = false,
+    readonly canRemovePastAttendees: boolean = false,
   ) {}
 
   private get currentlyAttending(): EditSessionAttendee | null {
@@ -70,7 +71,10 @@ export default class EditSessionAttendeesPresenter {
   }
 
   private isAttendeeDisabled(attendee: EditSessionAttendee): boolean {
-    return this.isExcludedMember(attendee) || (this.isSessionInPast && attendee.currentlyAttending)
+    return (
+      this.isExcludedMember(attendee) ||
+      (this.isSessionInPast && !this.canRemovePastAttendees && attendee.currentlyAttending)
+    )
   }
 
   private attendeeOptionHtml(attendee: EditSessionAttendee): string {
@@ -79,7 +83,7 @@ export default class EditSessionAttendeesPresenter {
     }
 
     const attendeeHtml = `${ViewUtils.escape(formatPersonName(attendee.name))} (${ViewUtils.crnHtml(attendee.crn)})`
-    if (this.isSessionInPast && attendee.currentlyAttending) {
+    if (this.isSessionInPast && !this.canRemovePastAttendees && attendee.currentlyAttending) {
       return `${attendeeHtml}<p class="govuk-!-margin-bottom-0">You cannot remove someone from a session that has already taken place.</p>`
     }
 

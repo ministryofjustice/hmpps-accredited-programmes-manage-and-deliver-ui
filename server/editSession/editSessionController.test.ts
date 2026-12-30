@@ -709,6 +709,20 @@ describe('deleteSession', () => {
 })
 
 describe('editSessionAttendees', () => {
+  const adminRole = 'ROLE_ACCREDITED_PROGRAMMES_MANAGE_AND_DELIVER_CONTACT_ADMIN'
+  const appWithRoles = (authorities: string[]) =>
+    appWithAllRoutes({
+      services: { accreditedProgrammesManageAndDeliverService },
+      userSupplier: () => ({ ...defaultUser, token: createUserToken(authorities) }),
+      populateCurrentUser: true,
+    })
+
+  beforeEach(() => {
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: '2999-02-01T14:00:00' }),
+    )
+  })
+
   it('should load edit-session-attendees page and emit VIEW_EDIT_SESSION_ATTENDEES', async () => {
     const groupId = '111'
     const sessionId = '6789'
@@ -730,7 +744,17 @@ describe('editSessionAttendees', () => {
   it('should submit attendees update and emit EDIT_SESSION_ATTENDEES', async () => {
     const groupId = '111'
     const sessionId = '6789'
-    const sessionAttendees = editSessionAttendeesFactory.build()
+    const sessionAttendees = editSessionAttendeesFactory.build({
+      attendees: [
+        {
+          name: { forename: 'Alex', surname: 'River' },
+          referralId: 'referral-123',
+          crn: 'S688890821',
+          currentlyAttending: true,
+          isExcluded: false,
+        },
+      ],
+    })
     accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(sessionAttendees)
     accreditedProgrammesManageAndDeliverService.updateSessionAttendees.mockResolvedValue('Updated')
 
@@ -936,6 +960,169 @@ describe('editSessionAttendees', () => {
       sessionId,
       ['referral-new', 'referral-existing'],
     )
+  })
+
+  it.each([false, true])(
+    'allows an admin to update attendees of a past group session (catch-up: %s)',
+    async isCatchup => {
+      const attendees = editSessionAttendeesFactory.build({
+        sessionType: 'GROUP',
+        isCatchup,
+        attendees: [
+          {
+            name: { forename: 'Alex', surname: 'River' },
+            referralId: 'existing',
+            crn: 'S688890821',
+            currentlyAttending: true,
+            isExcluded: false,
+          },
+          {
+            name: { forename: 'Jane', surname: 'Smith' },
+            referralId: 'new',
+            crn: 'Y654321',
+            currentlyAttending: false,
+            isExcluded: false,
+          },
+          {
+            name: { forename: 'Restricted', surname: 'Person' },
+            referralId: 'restricted',
+            crn: 'S999999999',
+            currentlyAttending: true,
+            isExcluded: true,
+          },
+        ],
+      })
+      accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(attendees)
+      accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+        GroupSessionDetailsFactory.build({ unformattedEndDate: '2020-02-01T14:00:00' }),
+      )
+      accreditedProgrammesManageAndDeliverService.updateSessionAttendees.mockResolvedValue('Updated')
+      const roleApp = appWithRoles([adminRole])
+      const page = await request(roleApp).get('/111/6789/edit-session-attendees').expect(200)
+      const $ = load(page.text)
+      expect($('input[value="existing + Alex River"]').prop('disabled')).toBe(false)
+      expect($('input[value="restricted + S999999999"]').prop('disabled')).toBe(true)
+      expect($('.govuk-warning-text').text()).toContain(
+        'If you remove someone from a past session, their attendance record and notes for the session will be lost.',
+      )
+      expect(page.text).not.toContain('You cannot remove someone from a session that has already taken place.')
+
+      await request(roleApp)
+        .post('/111/6789/edit-session-attendees')
+        .type('form')
+        .send({ 'edit-session-attendees': 'new + Jane Smith' })
+        .expect(302)
+
+      expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).toHaveBeenCalledWith('user1', '6789', [
+        'new',
+        'restricted',
+      ])
+    },
+  )
+
+  it('prevents an admin removing every attendee from a past group session', async () => {
+    accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(
+      editSessionAttendeesFactory.build({
+        attendees: [
+          {
+            name: { forename: 'Alex', surname: 'River' },
+            referralId: 'existing',
+            crn: 'S688890821',
+            currentlyAttending: true,
+            isExcluded: false,
+          },
+        ],
+      }),
+    )
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: '2020-02-01T14:00:00' }),
+    )
+
+    const response = await request(appWithRoles([adminRole]))
+      .post('/111/6789/edit-session-attendees')
+      .type('form')
+      .send({})
+      .expect(400)
+    expect(response.text).toContain('Select who should attend the session')
+    expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).not.toHaveBeenCalled()
+  })
+
+  it('does not allow a forged selection to add a restricted participant', async () => {
+    accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(
+      editSessionAttendeesFactory.build({
+        attendees: [
+          {
+            name: { forename: 'Restricted', surname: 'Person' },
+            referralId: 'restricted',
+            crn: 'S999999999',
+            currentlyAttending: false,
+            isExcluded: true,
+          },
+        ],
+      }),
+    )
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: '2020-02-01T14:00:00' }),
+    )
+
+    await request(appWithRoles([adminRole]))
+      .post('/111/6789/edit-session-attendees')
+      .type('form')
+      .send({ 'edit-session-attendees': 'restricted + S999999999' })
+      .expect(400)
+    expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).not.toHaveBeenCalled()
+  })
+
+  it('does not accept an unknown attendee in place of a selected participant', async () => {
+    accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(
+      editSessionAttendeesFactory.build(),
+    )
+    await request(appWithRoles([adminRole]))
+      .post('/111/6789/edit-session-attendees')
+      .type('form')
+      .send({ 'edit-session-attendees': 'unknown' })
+      .expect(400)
+    expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).not.toHaveBeenCalled()
+  })
+
+  it('does not update attendees when the session end date is invalid', async () => {
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: 'invalid' }),
+    )
+    await request(appWithRoles([]))
+      .post('/111/6789/edit-session-attendees')
+      .type('form')
+      .send({ 'edit-session-attendees': 'referral-123' })
+      .expect(500)
+    expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, string[], 'GROUP' | 'ONE_TO_ONE', string, boolean]>([
+    ['non-admin past group', [], 'GROUP', '2020-02-01T14:00:00', true],
+    ['admin future group', [adminRole], 'GROUP', '2999-02-01T14:00:00', false],
+    ['admin past one-to-one', [adminRole], 'ONE_TO_ONE', '2020-02-01T14:00:00', true],
+  ])('does not show the warning for %s', async (_label, roles, sessionType, endDate, disabled) => {
+    accreditedProgrammesManageAndDeliverService.getSessionAttendees.mockResolvedValue(
+      editSessionAttendeesFactory.build({
+        sessionType,
+        attendees: [
+          {
+            name: { forename: 'Alex', surname: 'River' },
+            referralId: 'existing',
+            crn: 'S688890821',
+            currentlyAttending: true,
+            isExcluded: false,
+          },
+        ],
+      }),
+    )
+    accreditedProgrammesManageAndDeliverService.getGroupSessionDetails.mockResolvedValue(
+      GroupSessionDetailsFactory.build({ unformattedEndDate: endDate }),
+    )
+    const response = await request(appWithRoles(roles)).get('/111/6789/edit-session-attendees').expect(200)
+    const $ = load(response.text)
+    expect($('.govuk-warning-text')).toHaveLength(0)
+    expect($('input[name="edit-session-attendees"]').prop('disabled')).toBe(disabled)
   })
 
   it('still shows a validation error when nothing is selected and the only restricted attendee is not currently attending', async () => {
