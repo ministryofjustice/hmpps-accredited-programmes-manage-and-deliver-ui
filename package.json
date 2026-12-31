@@ -132,7 +132,7 @@
     "@types/superagent": "^8.1.11",
     "@types/supertest": "^7.2.1",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "audit-ci": "^8.1.0",
+    "audit-ci": "^8.1.1",
     "del": "9.0.1",
     "esbuild": "^0.28.2",
     "esbuild-plugin-copy": "^2.1.1",
