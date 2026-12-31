@@ -6,6 +6,7 @@ import { appWithAllRoutes } from '../routes/testutils/appSetup'
 import AccreditedProgrammesManageAndDeliverService from '../services/accreditedProgrammesManageAndDeliverService'
 import sendAuditEvent from '../services/auditService'
 import TestUtils from '../testutils/testUtils'
+import SessionDetailsFactory from '../testutils/factories/sessionDetailsFactory'
 
 jest.mock('../services/accreditedProgrammesManageAndDeliverService')
 jest.mock('../services/auditService')
@@ -59,6 +60,9 @@ describe('SessionNotesController', () => {
           expect(res.text).toContain('Participant engaged well.<br/>Second paragraph.')
           expect(res.text).toContain('Last updated by John Smith on 19 March 2026')
           expect(res.text).toContain('21 July 2025')
+          expect(res.text).toMatch(
+            /href="\/d193bf89-c98b-4e92-b842-3c1b3e5f5e4a\/a1b2c3d4-e5f6-7890-abcd-ef1234567890\/getting-started-1">\s*Getting started: Introduction to Building Choices\s*<\/a>/,
+          )
         })
 
       expect(accreditedProgrammesManageAndDeliverService.getSessionNotes).toHaveBeenCalledWith(
@@ -74,6 +78,83 @@ describe('SessionNotesController', () => {
         'SEARCH_TERM',
         expect.objectContaining({ referralId: 'referral-123' }),
       )
+    })
+
+    it.each([
+      [false, 'Pre-group one-to-one', 'pre-group-one-to-one'],
+      [true, 'Pre-group one-to-one catch-up', 'pre-group-one-to-one-catch-up'],
+    ])('renders the pre-group summary with catch-up status %s', async (isCatchup, title, slug) => {
+      accreditedProgrammesManageAndDeliverService.getSessionNotes.mockResolvedValue(
+        sessionNotesFactory({
+          personName: { forename: 'Alex', surname: "O'Reilly" },
+          moduleName: 'Pre-group one-to-ones',
+          sessionName: 'Pre-group one-to-one',
+          pageTitle: "Alex O'Reilly: Pre-group one-to-one session notes",
+        }),
+      )
+      accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(
+        SessionDetailsFactory.build({ isCatchup }),
+      )
+
+      const response = await request(app)
+        .get(`/111/6789/${slug}-attendance-and-session-notes?referralId=referral-123&source=edit-session`)
+        .expect(200)
+
+      expect(response.text).toContain(
+        `href="/d193bf89-c98b-4e92-b842-3c1b3e5f5e4a/a1b2c3d4-e5f6-7890-abcd-ef1234567890/${slug}"`,
+      )
+      expect(response.text).toContain(`O&#39;Reilly, Alex: ${title}`)
+      expect(response.text).toContain(`Alex O&#39;Reilly: ${title} session notes`)
+      expect(response.text).not.toContain(`Pre-group one-to-ones: ${title}`)
+      expect(accreditedProgrammesManageAndDeliverService.getSessionDetails).toHaveBeenCalledWith('user1', '6789')
+    })
+
+    it('uses the session status rather than the URL to determine whether a pre-group session is a catch-up', async () => {
+      accreditedProgrammesManageAndDeliverService.getSessionNotes.mockResolvedValue(
+        sessionNotesFactory({
+          moduleName: 'Pre-group one-to-ones',
+          sessionName: 'Pre-group one-to-one',
+          pageTitle: 'Alex River: Pre-group one-to-one session notes',
+        }),
+      )
+      accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(
+        SessionDetailsFactory.build({ isCatchup: false }),
+      )
+
+      const response = await request(app)
+        .get('/111/6789/pre-group-one-to-one-catch-up-attendance-and-session-notes?referralId=referral-123')
+        .expect(200)
+
+      expect(response.text).toContain('River, Alex: Pre-group one-to-one')
+      expect(response.text).not.toContain('River, Alex: Pre-group one-to-one catch-up')
+      expect(response.text).toContain('Alex River: Pre-group one-to-one session notes')
+    })
+
+    it.each([
+      [false, 'Post-programme review', 'post-programme-review'],
+      [true, 'Post-programme review catch-up', 'post-programme-review-catch-up'],
+    ])('renders the post-programme review summary with catch-up status %s', async (isCatchup, title, slug) => {
+      accreditedProgrammesManageAndDeliverService.getSessionNotes.mockResolvedValue(
+        sessionNotesFactory({
+          personName: { forename: 'Kendrick', surname: "O'Reilly" },
+          moduleName: 'Post-programme reviews',
+          sessionName: 'Post-programme review',
+        }),
+      )
+      accreditedProgrammesManageAndDeliverService.getSessionDetails.mockResolvedValue(
+        SessionDetailsFactory.build({ isCatchup }),
+      )
+
+      const response = await request(app)
+        .get(`/111/6789/${slug}-attendance-and-session-notes?referralId=referral-123&source=edit-session`)
+        .expect(200)
+
+      expect(response.text).toMatch(
+        new RegExp(
+          `href="/d193bf89-c98b-4e92-b842-3c1b3e5f5e4a/a1b2c3d4-e5f6-7890-abcd-ef1234567890/${slug}">\\s*O&#39;Reilly, Kendrick: ${title} notes\\s*</a>`,
+        ),
+      )
+      expect(accreditedProgrammesManageAndDeliverService.getSessionDetails).toHaveBeenCalledWith('user1', '6789')
     })
 
     it('redirects back to edit session when referralId is missing', async () => {

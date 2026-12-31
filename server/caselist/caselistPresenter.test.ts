@@ -439,8 +439,8 @@ describe('generateTableRows', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveLength(7)
     expect(rows[0][0]).toEqual({
-      html: `<a href='/referral-details/REF123/referral-summary'>Jane Doe</a><span aria-hidden="true">X987654</span><span class="govuk-visually-hidden">X 9 8 7 6 5 4</span>`,
-      attributes: { 'data-sort-value': 'Jane Doe' },
+      html: `<a href='/referral-details/REF123/referral-summary'>Doe, Jane</a><span aria-hidden="true">X987654</span><span class="govuk-visually-hidden">X 9 8 7 6 5 4</span>`,
+      attributes: { 'data-sort-value': 'Doe, Jane' },
     })
     expect(rows[0][1]).toEqual({ text: 'Manchester PDU' })
     expect(rows[0][2]).toEqual({ text: 'Team Bravo' })
@@ -581,8 +581,8 @@ describe('generateTableRows', () => {
     const rows = presenter.generateTableRows()
 
     expect(rows[0][0]).toEqual({
-      html: `<a href='/referral-details/REF999/referral-summary'>John Smith</a><span aria-hidden="true">X111222</span><span class="govuk-visually-hidden">X 1 1 1 2 2 2</span><br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
-      attributes: { 'data-sort-value': 'John Smith' },
+      html: `<a href='/referral-details/REF999/referral-summary'>Smith, John</a><span aria-hidden="true">X111222</span><span class="govuk-visually-hidden">X 1 1 1 2 2 2</span><br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span>`,
+      attributes: { 'data-sort-value': 'Smith, John' },
     })
   })
 
@@ -610,8 +610,8 @@ describe('generateTableRows', () => {
     const rows = presenter.generateTableRows()
 
     expect(rows[0][0]).toEqual({
-      html: `<a href='/referral-details/REF888/referral-summary'>Jane Doe</a><span aria-hidden="true">X333444</span><span class="govuk-visually-hidden">X 3 3 3 4 4 4</span>`,
-      attributes: { 'data-sort-value': 'Jane Doe' },
+      html: `<a href='/referral-details/REF888/referral-summary'>Doe, Jane</a><span aria-hidden="true">X333444</span><span class="govuk-visually-hidden">X 3 3 3 4 4 4</span>`,
+      attributes: { 'data-sort-value': 'Doe, Jane' },
     })
   })
 
@@ -646,10 +646,10 @@ describe('generateTableRows', () => {
 
     expect(rows).toHaveLength(2)
     expect((rows[0][0] as { attributes?: Record<string, string | number> }).attributes?.['data-sort-value']).toBe(
-      'Alice Johnson',
+      'Johnson, Alice',
     )
     expect((rows[1][0] as { attributes?: Record<string, string | number> }).attributes?.['data-sort-value']).toBe(
-      'Bob Williams',
+      'Williams, Bob',
     )
   })
 
@@ -758,7 +758,7 @@ describe('generateTableRows', () => {
       row => (row[0] as { attributes?: Record<string, string | number> }).attributes?.['data-sort-value'],
     )
 
-    expect(sortValues).toEqual(['Included One', 'Included Two', 'X000001', 'X000002'])
+    expect(sortValues).toEqual(['One, Included', 'Two, Included', 'X000001', 'X000002'])
   })
 })
 

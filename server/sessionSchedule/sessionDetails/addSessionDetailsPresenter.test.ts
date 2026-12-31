@@ -63,14 +63,14 @@ describe('AddSessionDetailsPresenter', () => {
 
       expect(options).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
-          value: 'ref1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
+          value: 'ref1 + Doe, John',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
-          value: 'ref2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
+          value: 'ref2 + Smith, Jane',
           checked: false,
           disabled: false,
         },
@@ -109,7 +109,7 @@ describe('AddSessionDetailsPresenter', () => {
 
       const options = presenter.generateSessionAttendeesRadioOptions([])
 
-      expect(options.map(option => option.value)).toEqual(['ref2 + John Doe', 'ref3 + Jane Smith', 'ref1 + X12345'])
+      expect(options.map(option => option.value)).toEqual(['ref2 + Doe, John', 'ref3 + Smith, Jane', 'ref1 + X12345'])
     })
   })
 
@@ -120,14 +120,14 @@ describe('AddSessionDetailsPresenter', () => {
 
       expect(options).toEqual([
         {
-          html: 'John Doe (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
-          value: 'ref1 + John Doe',
+          html: 'Doe, John (<span aria-hidden="true">X12345</span><span class="govuk-visually-hidden">X 1 2 3 4 5</span>)',
+          value: 'ref1 + Doe, John',
           checked: true,
           disabled: false,
         },
         {
-          html: 'Jane Smith (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
-          value: 'ref2 + Jane Smith',
+          html: 'Smith, Jane (<span aria-hidden="true">Y67890</span><span class="govuk-visually-hidden">Y 6 7 8 9 0</span>)',
+          value: 'ref2 + Smith, Jane',
           checked: false,
           disabled: false,
         },
@@ -141,8 +141,32 @@ describe('AddSessionDetailsPresenter', () => {
       })
 
       expect(presenter.generateSessionAttendeesCheckboxOptions([]).map(option => option.value)).toEqual([
-        'ref2 + Jane Smith',
-        'ref1 + John Doe',
+        'ref1 + Doe, John',
+        'ref2 + Smith, Jane',
+      ])
+    })
+
+    it('sorts by structured surname and preserves the order of restricted attendees', () => {
+      const presenter = new AddSessionDetailsPresenter(
+        {
+          ...sessionDetails,
+          groupMembers: [
+            { name: { forename: 'Zoe', surname: 'Zulu' }, crn: 'Z123', referralId: 'ref-z', isExcluded: true },
+            { name: { forename: 'Jane', surname: 'Smith Jones' }, crn: 'J123', referralId: 'ref-jane' },
+            { name: { forename: 'John', surname: 'Smith' }, crn: 'S123', referralId: 'ref-john' },
+            { name: { forename: 'Amy', surname: 'Alpha' }, crn: 'A123', referralId: 'ref-a', isExcluded: true },
+          ],
+        },
+        'backLinkUri',
+        null,
+        { groupOrOneToOne: 'GROUP', sessionScheduleType: 'SCHEDULED' },
+      )
+
+      expect(presenter.generateSessionAttendeesCheckboxOptions([]).map(option => option.value)).toEqual([
+        'ref-john + Smith, John',
+        'ref-jane + Smith Jones, Jane',
+        'ref-z + Z123',
+        'ref-a + A123',
       ])
     })
 
@@ -178,8 +202,21 @@ describe('AddSessionDetailsPresenter', () => {
 
       const options = presenter.generateSessionAttendeesCheckboxOptions([])
 
-      expect(options.map(option => option.value)).toEqual(['ref2 + John Doe', 'ref3 + Jane Smith', 'ref1 + X12345'])
+      expect(options.map(option => option.value)).toEqual(['ref2 + Doe, John', 'ref3 + Smith, Jane', 'ref1 + X12345'])
     })
+  })
+
+  it('uses the existing name fallback when an attendee has no surname', () => {
+    const presenter = new AddSessionDetailsPresenter(
+      {
+        ...sessionDetails,
+        groupMembers: [{ name: { forename: 'John', surname: '' }, crn: 'X12345', referralId: 'ref1' }],
+      },
+      'backLinkUri',
+    )
+
+    expect(presenter.generateSessionAttendeesRadioOptions([])[0].value).toBe('ref1 + John')
+    expect(presenter.generateSessionAttendeesCheckboxOptions([])[0].value).toBe('ref1 + John')
   })
 
   describe('selectedAttendeeValues', () => {

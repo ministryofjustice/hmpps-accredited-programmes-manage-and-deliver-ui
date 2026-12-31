@@ -35,7 +35,7 @@ describe('EditSessionPresenter', () => {
 
     it('normalises one-to-one page title when prefixed with person details', () => {
       const sessionDetails: GroupSessionResponse = {
-        pageTitle: 'Alex River S688890821: Getting started one-to-one',
+        pageTitle: 'River, Alex S688890821: Getting started one-to-one',
         code: 'CODE-123',
         sessionType: 'Individual',
         isCatchup: false,
@@ -101,25 +101,25 @@ describe('EditSessionPresenter', () => {
           rows: [
             {
               id: 'attendance-multi-select-row-0',
-              value: '123',
-              checkBoxLabel: 'Alex River',
+              value: '456',
+              checkBoxLabel: 'Doe, Jane',
               cells: [
-                { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 20) },
-                { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
+                { html: nameCrnCellHtml('456', 'Doe, Jane', 'CRN002', 20) },
+                { html: '<span class="govuk-tag govuk-tag--red">Not attended</span>' },
                 {
-                  html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                  html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=456&source=edit-session">Doe, Jane: Session 1 notes</a>',
                 },
               ],
             },
             {
               id: 'attendance-multi-select-row-1',
-              value: '456',
-              checkBoxLabel: 'Jane Doe',
+              value: '123',
+              checkBoxLabel: 'River, Alex',
               cells: [
-                { html: nameCrnCellHtml('456', 'Jane Doe', 'CRN002', 20) },
-                { html: '<span class="govuk-tag govuk-tag--red">Not attended</span>' },
+                { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 20) },
+                { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
                 {
-                  html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=456&source=edit-session">Jane Doe: Session 1 notes</a>',
+                  html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
                 },
               ],
             },
@@ -163,10 +163,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--yellow">Attended - failed to comply</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
               },
             ],
           ],
@@ -207,7 +207,7 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
               {
                 text: 'Not added',
@@ -251,7 +251,7 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
               {
                 text: 'Not added',
@@ -323,10 +323,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
               {
-                html: '<a href="/group-123/session-456/pre-group-one-to-one-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Pre-group one-to-one notes</a>',
+                html: '<a href="/group-123/session-456/pre-group-one-to-one-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Pre-group one-to-one notes</a>',
               },
             ],
           ],
@@ -367,10 +367,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
               {
-                html: '<a href="/group-123/session-456/getting-started-1-catch-up-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Getting started 1 notes</a>',
+                html: '<a href="/group-123/session-456/getting-started-1-catch-up-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Getting started 1 notes</a>',
               },
             ],
           ],
@@ -414,10 +414,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--grey">To be confirmed</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
               },
             ],
           ],
@@ -458,10 +458,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--grey">To be confirmed</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
               },
             ],
           ],
@@ -502,10 +502,10 @@ describe('EditSessionPresenter', () => {
           captionClasses: 'govuk-visually-hidden',
           rows: [
             [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26) },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26) },
               { html: '<span class="govuk-tag govuk-tag--red">Not attended</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
               },
             ],
           ],
@@ -548,10 +548,10 @@ describe('EditSessionPresenter', () => {
         captionClasses: 'govuk-visually-hidden',
         rows: [
           [
-            { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 26, true) },
+            { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 26, true) },
             { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
             {
-              html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+              html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
             },
           ],
         ],
@@ -603,25 +603,25 @@ describe('EditSessionPresenter', () => {
         rows: [
           {
             id: 'attendance-multi-select-row-0',
-            value: '123',
-            checkBoxLabel: 'Alex River',
+            value: '456',
+            checkBoxLabel: 'Doe, Jane',
             cells: [
-              { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 20, false) },
-              { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
+              { html: nameCrnCellHtml('456', 'Doe, Jane', 'CRN002', 20, true) },
+              { html: '<span class="govuk-tag govuk-tag--red">Not attended</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=456&source=edit-session">Doe, Jane: Session 1 notes</a>',
               },
             ],
           },
           {
             id: 'attendance-multi-select-row-1',
-            value: '456',
-            checkBoxLabel: 'Jane Doe',
+            value: '123',
+            checkBoxLabel: 'River, Alex',
             cells: [
-              { html: nameCrnCellHtml('456', 'Jane Doe', 'CRN002', 20, true) },
-              { html: '<span class="govuk-tag govuk-tag--red">Not attended</span>' },
+              { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 20, false) },
+              { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
               {
-                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=456&source=edit-session">Jane Doe: Session 1 notes</a>',
+                html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
               },
             ],
           },
@@ -757,10 +757,10 @@ describe('EditSessionPresenter', () => {
         captionClasses: 'govuk-visually-hidden',
         rows: [
           [
-            { html: nameCrnCellHtml('123', 'Alex River', 'CRN001', 20) },
+            { html: nameCrnCellHtml('123', 'River, Alex', 'CRN001', 20) },
             { html: '<span class="govuk-tag govuk-tag--blue">Attended</span>' },
             {
-              html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">Alex River: Session 1 notes</a>',
+              html: '<a href="/group-123/session-456/session-1-attendance-and-session-notes?referralId=123&source=edit-session">River, Alex: Session 1 notes</a>',
             },
           ],
         ],
@@ -780,7 +780,7 @@ describe('EditSessionPresenter', () => {
         ],
       })
       expect(presenter.scheduledToAttendDisplay).toEqual([
-        'Alex River',
+        'River, Alex',
         '<span aria-hidden="true">CRN002</span><span class="govuk-visually-hidden">C R N 0 0 2</span>',
       ])
     })

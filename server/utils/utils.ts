@@ -27,6 +27,16 @@ export const initialiseName = (fullName?: string): string | null => {
 export const formatPersonName = (personName: { forename: string; surname: string }): string =>
   `${personName.forename} ${personName.surname}`.trim()
 
+export const formatPersonNameSurnameForename = (personName: { forename: string; surname: string }): string =>
+  personName.surname ? `${personName.surname}, ${personName.forename}`.trim() : personName.forename
+
+export const comparePersonNamesSurnameForename = (
+  first: { forename: string; surname: string },
+  second: { forename: string; surname: string },
+): number =>
+  first.surname.localeCompare(second.surname, undefined, { sensitivity: 'base' }) ||
+  first.forename.localeCompare(second.forename, undefined, { sensitivity: 'base' })
+
 export const formatCohort = (cohort?: string): string | null => {
   const formatted = cohort
     .toLowerCase() // convert to lowercase

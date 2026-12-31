@@ -3,7 +3,7 @@ import { FormValidationError } from '../../utils/formValidationError'
 import PresenterUtils from '../../utils/presenterUtils'
 import { CheckboxesArgsItem, RadiosArgsItem } from '../../utils/govukFrontendTypes'
 import ViewUtils from '../../utils/viewUtils'
-import { formatPersonName } from '../../utils/utils'
+import { comparePersonNamesSurnameForename, formatPersonNameSurnameForename } from '../../utils/utils'
 
 export default class EditSessionAttendeesPresenter {
   constructor(
@@ -53,17 +53,19 @@ export default class EditSessionAttendeesPresenter {
   generateAttendeeCheckboxOptions(): CheckboxesArgsItem[] {
     return this.sortGroupMembersByExcluded().map(attendee => ({
       html: this.attendeeOptionHtml(attendee),
-      value: `${attendee.referralId} + ${this.isExcludedMember(attendee) ? attendee.crn : formatPersonName(attendee.name)}`,
+      value: `${attendee.referralId} + ${this.isExcludedMember(attendee) ? attendee.crn : formatPersonNameSurnameForename(attendee.name)}`,
       checked: attendee.currentlyAttending === true,
       disabled: this.isAttendeeDisabled(attendee),
     }))
   }
 
-  // Keeps excluded/restricted members visible but always last in the list
+  // Keeps excluded/restricted members visible but always last, with visible members ordered by surname
   private sortGroupMembersByExcluded() {
-    return [...this.sessionAttendees.attendees].sort(
-      (a, b) => Number(this.isExcludedMember(a)) - Number(this.isExcludedMember(b)),
-    )
+    return [...this.sessionAttendees.attendees].sort((a, b) => {
+      const excludedOrder = Number(this.isExcludedMember(a)) - Number(this.isExcludedMember(b))
+      if (excludedOrder !== 0 || this.isExcludedMember(a)) return excludedOrder
+      return comparePersonNamesSurnameForename(a.name, b.name)
+    })
   }
 
   private isExcludedMember(member: EditSessionAttendee): boolean {
@@ -82,7 +84,7 @@ export default class EditSessionAttendeesPresenter {
       return `${ViewUtils.crnHtml(attendee.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot edit whether a restricted participant should attend the session.</p>`
     }
 
-    const attendeeHtml = `${ViewUtils.escape(formatPersonName(attendee.name))} (${ViewUtils.crnHtml(attendee.crn)})`
+    const attendeeHtml = `${ViewUtils.escape(formatPersonNameSurnameForename(attendee.name))} (${ViewUtils.crnHtml(attendee.crn)})`
     if (this.isSessionInPast && !this.canRemovePastAttendees && attendee.currentlyAttending) {
       return `${attendeeHtml}<p class="govuk-!-margin-bottom-0">You cannot remove someone from a session that has already taken place.</p>`
     }

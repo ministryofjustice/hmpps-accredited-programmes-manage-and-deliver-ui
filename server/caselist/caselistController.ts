@@ -36,7 +36,7 @@ export default class CaselistController extends BaseController {
     const pageNumber = typeof req.query.page === 'string' ? Number(req.query.page) : NaN
     const sortValues = typeof req.query.sort === 'string' ? [req.query.sort] : []
     const [sortField, sortDirection] = parseCaselistSort(sortValues)
-    const apiSortField = sortField === 'personName' ? 'personForename' : sortField
+    const apiSortField = sortField === 'personName' ? 'personSurname' : sortField
 
     return {
       page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber - 1 : 0,

@@ -395,7 +395,8 @@ describe('editSession', () => {
         .expect(200)
         .expect(res => {
           expect(res.text).not.toContain('Secret Person')
-          expect(res.text).toContain('Alex River')
+          expect(res.text).not.toContain('Person, Secret')
+          expect(res.text).toContain('River, Alex')
           expect(res.text).toContain('S999999999')
           expect(res.text).toContain('Restricted participants')
           expect(res.text).toContain('You cannot add attendance or session notes for restricted access participants.')
@@ -440,9 +441,10 @@ describe('editSession', () => {
           const scheduledToAttendValue = res.text.match(
             /Scheduled to attend[\s\S]*?<dd class="govuk-summary-list__value">([\s\S]*?)<\/dd>/,
           )?.[1]
-          expect(scheduledToAttendValue).toContain('Alex River')
+          expect(scheduledToAttendValue).toContain('River, Alex')
           expect(scheduledToAttendValue).toContain('S999999999')
           expect(scheduledToAttendValue).not.toContain('Secret Person')
+          expect(scheduledToAttendValue).not.toContain('Person, Secret')
         })
     })
 
@@ -1008,7 +1010,7 @@ describe('editSessionAttendees', () => {
       const roleApp = appWithRoles([adminRole])
       const page = await request(roleApp).get('/111/6789/edit-session-attendees').expect(200)
       const { document } = new JSDOM(page.text).window
-      expect(document.querySelector<HTMLInputElement>('input[value="existing + Alex River"]')?.disabled).toBe(false)
+      expect(document.querySelector<HTMLInputElement>('input[value="existing + River, Alex"]')?.disabled).toBe(false)
       expect(document.querySelector<HTMLInputElement>('input[value="restricted + S999999999"]')?.disabled).toBe(true)
       expect(document.querySelector('.govuk-warning-text')?.textContent).toContain(
         'If you remove someone from a past session, their attendance record and notes for the session will be lost.',
@@ -1018,7 +1020,7 @@ describe('editSessionAttendees', () => {
       await request(roleApp)
         .post('/111/6789/edit-session-attendees')
         .type('form')
-        .send({ 'edit-session-attendees': 'new + Jane Smith' })
+        .send({ 'edit-session-attendees': 'new + Smith, Jane' })
         .expect(302)
 
       expect(accreditedProgrammesManageAndDeliverService.updateSessionAttendees).toHaveBeenCalledWith('user1', '6789', [

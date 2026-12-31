@@ -5,7 +5,12 @@ import { FormValidationError } from '../utils/formValidationError'
 import { TableArgs } from '../utils/govukFrontendTypes'
 import PresenterUtils from '../utils/presenterUtils'
 import DateFormatUtils from '../utils/dateFormatUtils'
-import { convertToUrlFriendlyKebabCase, formatPersonName, getEditSessionRouteTitle } from '../utils/utils'
+import {
+  convertToUrlFriendlyKebabCase,
+  formatPersonName,
+  formatPersonNameSurnameForename,
+  getEditSessionRouteTitle,
+} from '../utils/utils'
 import ViewUtils from '../utils/viewUtils'
 import logger from '../../logger'
 
@@ -125,7 +130,13 @@ export default class EditSessionPresenter {
 
   // Attendees the current user is authorised to view - shown in the standard attendance table.
   get authorisedAttendees(): AttendanceAndSessionNotes[] {
-    return (this.sessionDetails.attendanceAndSessionNotes || []).filter(it => !this.isExcludedAttendee(it))
+    return (this.sessionDetails.attendanceAndSessionNotes || [])
+      .filter(it => !this.isExcludedAttendee(it))
+      .sort((a, b) => {
+        const surnameOrder = a.name.surname.localeCompare(b.name.surname, undefined, { sensitivity: 'base' })
+        if (surnameOrder !== 0) return surnameOrder
+        return a.name.forename.localeCompare(b.name.forename, undefined, { sensitivity: 'base' })
+      })
   }
 
   // Attendees the current user is not authorised to view - shown, CRN-only, in the Restricted participants table.
@@ -152,7 +163,7 @@ export default class EditSessionPresenter {
   // "Scheduled to attend" names, with restricted participants shown as CRN-only
   get scheduledToAttendDisplay(): string[] {
     return [
-      ...this.authorisedAttendees.map(it => ViewUtils.escape(formatPersonName(it.name))),
+      ...this.authorisedAttendees.map(it => ViewUtils.escape(formatPersonNameSurnameForename(it.name))),
       ...this.restrictedAttendees.map(it => ViewUtils.crnHtml(it.crn)),
     ]
   }
@@ -207,12 +218,13 @@ export default class EditSessionPresenter {
 
   private attendeeCells(it: AttendanceAndSessionNotes) {
     const laoBadge = it.lao ? restrictedAccessBadgeHtml : ''
+    const attendeeName = formatPersonNameSurnameForename(it.name)
     return [
       {
-        html: `<a href="/referral-details/${it.referralId}/personal-details">${formatPersonName(it.name)}</a> ${ViewUtils.crnHtml(it.crn)}${laoBadge}`,
+        html: `<a href="/referral-details/${it.referralId}/personal-details">${attendeeName}</a> ${ViewUtils.crnHtml(it.crn)}${laoBadge}`,
       },
       { html: this.attendanceOptionText(it.attendance).attendanceState },
-      this.sessionNotesCell(it.sessionNotes, it.referralId, formatPersonName(it.name)),
+      this.sessionNotesCell(it.sessionNotes, it.referralId, attendeeName),
     ]
   }
 
@@ -238,7 +250,7 @@ export default class EditSessionPresenter {
         rows: attendanceData.map((it, index) => ({
           id: `attendance-multi-select-row-${index}`,
           value: it.referralId,
-          checkBoxLabel: formatPersonName(it.name),
+          checkBoxLabel: formatPersonNameSurnameForename(it.name),
           cells: this.attendeeCells(it),
         })),
       }

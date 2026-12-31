@@ -2,7 +2,12 @@ import { SessionNotes } from '@manage-and-deliver-api'
 import attendanceOptionText from '../utils/attendanceUtils'
 import { FormValidationError } from '../utils/formValidationError'
 import PresenterUtils from '../utils/presenterUtils'
-import { convertToUrlFriendlyKebabCase, getEditSessionRouteTitle } from '../utils/utils'
+import {
+  convertToUrlFriendlyKebabCase,
+  formatPersonName,
+  formatPersonNameSurnameForename,
+  getEditSessionRouteTitle,
+} from '../utils/utils'
 import { MojAlertComponentArgs } from '../interfaces/alertComponentArgs'
 
 export type SessionNotesData = SessionNotes & {
@@ -11,7 +16,16 @@ export type SessionNotesData = SessionNotes & {
   source?: string
   isSaved?: boolean
   personOnProbationName?: string
+  preOrPostProgrammeIsCatchup?: boolean
 }
+
+export const isPostProgrammeReview = (moduleName: string): boolean =>
+  moduleName.trim().toLowerCase() === 'post-programme reviews'
+
+const isPreGroupOneToOne = (moduleName: string): boolean => moduleName.trim().toLowerCase() === 'pre-group one-to-ones'
+
+export const isPreOrPostProgrammeSession = (moduleName: string): boolean =>
+  isPreGroupOneToOne(moduleName) || isPostProgrammeReview(moduleName)
 
 export default class SessionNotesPresenter {
   constructor(
@@ -20,19 +34,32 @@ export default class SessionNotesPresenter {
   ) {}
 
   get pageTitle(): string {
-    return `${this.data.sessionName} attendance and session notes`
+    const sessionName = isPreGroupOneToOne(this.data.moduleName)
+      ? this.preOrPostProgrammeSessionName
+      : this.data.sessionName
+    return `${sessionName} attendance and session notes`
   }
 
   get text() {
     const personOnProbationName = this.data.pageTitle.split(':')[0].trim()
     const successMessageName = this.data.personOnProbationName?.trim() || personOnProbationName
+    let headingText = this.data.pageTitle
+    if (
+      isPreGroupOneToOne(this.data.moduleName) &&
+      this.data.preOrPostProgrammeIsCatchup &&
+      !/catch-up session notes$/i.test(headingText)
+    ) {
+      headingText = / session notes$/i.test(headingText)
+        ? headingText.replace(/ session notes$/i, ' catch-up session notes')
+        : `${headingText} catch-up`
+    }
     const lastUpdatedText =
       this.data.sessionNotesCreatedByFullName && this.data.lastUpdatedDate
         ? `Last updated by ${this.data.sessionNotesCreatedByFullName} on ${this.data.lastUpdatedDate}.`
         : 'Last updated details unavailable.'
 
     return {
-      headingText: this.data.pageTitle,
+      headingText,
       personOnProbationName,
       successMessage: `Attendance recorded for ${successMessageName}.`,
       lastUpdatedText,
@@ -63,13 +90,45 @@ export default class SessionNotesPresenter {
     return this.data.source === 'edit-session'
   }
 
+  private get preOrPostProgrammeSessionName(): string {
+    const { sessionName, preOrPostProgrammeIsCatchup } = this.data
+    if (preOrPostProgrammeIsCatchup === undefined) {
+      throw new Error('Pre-group or post-programme catch-up status is missing')
+    }
+
+    return preOrPostProgrammeIsCatchup && !sessionName.toLowerCase().endsWith('catch-up')
+      ? `${sessionName} catch-up`
+      : sessionName
+  }
+
   get sessionDetailsHref(): string {
-    const sessionRouteTitle = this.data.sessionName.toLowerCase().includes('one-to-one')
-      ? getEditSessionRouteTitle(this.data.sessionName)
-      : `${this.data.moduleName} ${this.data.sessionNumber}`
+    let sessionRouteTitle = `${this.data.moduleName} ${this.data.sessionNumber}`
+    if (isPostProgrammeReview(this.data.moduleName)) {
+      sessionRouteTitle = this.preOrPostProgrammeSessionName
+    } else if (isPreGroupOneToOne(this.data.moduleName)) {
+      sessionRouteTitle = getEditSessionRouteTitle(this.preOrPostProgrammeSessionName)
+    } else if (this.data.sessionName.toLowerCase().includes('one-to-one')) {
+      sessionRouteTitle = getEditSessionRouteTitle(this.data.sessionName)
+    }
     const sessionSlug = convertToUrlFriendlyKebabCase(sessionRouteTitle) || 'session'
 
     return `/${this.data.groupId}/${this.data.sessionId}/${sessionSlug}`
+  }
+
+  get sessionDetailsLinkText(): string {
+    const { sessionName, moduleName, personName } = this.data
+    if (isPostProgrammeReview(moduleName)) {
+      return `${formatPersonNameSurnameForename(personName)}: ${this.preOrPostProgrammeSessionName} notes`
+    }
+    if (!sessionName.toLowerCase().includes('one-to-one')) return `${moduleName}: ${sessionName}`
+
+    const formattedName = formatPersonNameSurnameForename(personName)
+    const displaySessionName = isPreGroupOneToOne(moduleName) ? this.preOrPostProgrammeSessionName : sessionName
+    const existingPrefix = [formatPersonName(personName), formattedName].find(name =>
+      displaySessionName.startsWith(`${name}: `),
+    )
+    const title = existingPrefix ? displaySessionName.slice(existingPrefix.length + 2) : displaySessionName
+    return `${formattedName}: ${title}`
   }
 
   get backLinkArgs() {

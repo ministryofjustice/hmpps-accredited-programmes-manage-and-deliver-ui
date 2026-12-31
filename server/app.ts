@@ -64,6 +64,8 @@ declare module 'express-session' {
       headingText?: string
       sessionName?: string
       referralName?: string
+      referralNames?: string[]
+      referralNamesSorted?: boolean
       selectedSession?: string
       groupOrOneToOne?: string
     }

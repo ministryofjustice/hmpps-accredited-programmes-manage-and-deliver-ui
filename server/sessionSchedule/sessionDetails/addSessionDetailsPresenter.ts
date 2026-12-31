@@ -7,7 +7,7 @@ import { CheckboxesArgsItem, RadiosArgsItem, SelectArgsItem } from '../../utils/
 import { FormValidationError } from '../../utils/formValidationError'
 import PresenterUtils from '../../utils/presenterUtils'
 import ViewUtils from '../../utils/viewUtils'
-import { formatPersonName } from '../../utils/utils'
+import { comparePersonNamesSurnameForename, formatPersonName, formatPersonNameSurnameForename } from '../../utils/utils'
 
 export default class AddSessionDetailsPresenter {
   constructor(
@@ -86,8 +86,8 @@ export default class AddSessionDetailsPresenter {
     const hasSelectedValues = selectedValue && selectedValue.length > 0
 
     return this.sortGroupMembersByExcluded().map(member => ({
-      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(formatPersonName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
-      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : formatPersonName(member.name)}`,
+      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(this.formatAttendeeName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
+      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : this.formatAttendeeName(member.name)}`,
       checked: hasSelectedValues ? selectedValue.includes(member.referralId) : false,
       disabled: this.isExcludedMember(member),
     }))
@@ -97,11 +97,15 @@ export default class AddSessionDetailsPresenter {
     const hasSelectedValues = selectedValue && selectedValue.length > 0
 
     return this.sortGroupMembersByExcluded().map(member => ({
-      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(formatPersonName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
-      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : formatPersonName(member.name)}`,
+      html: `${this.isExcludedMember(member) ? `${ViewUtils.crnHtml(member.crn)}<br/><span class="moj-badge moj-badge--red">RESTRICTED ACCESS</span><p class="govuk-!-margin-bottom-0">You cannot add a restricted participant to the session.</p>` : `${ViewUtils.escape(this.formatAttendeeName(member.name))} (${ViewUtils.crnHtml(member.crn)})`}`,
+      value: `${member.referralId} + ${this.isExcludedMember(member) ? member.crn : this.formatAttendeeName(member.name)}`,
       checked: hasSelectedValues ? selectedValue.includes(member.referralId) : false,
       disabled: this.isExcludedMember(member),
     }))
+  }
+
+  private formatAttendeeName(name: { forename: string; surname: string }): string {
+    return formatPersonNameSurnameForename(name)
   }
 
   // Keeps excluded/restricted members visible but always last in the list
@@ -111,10 +115,8 @@ export default class AddSessionDetailsPresenter {
       const isScheduledGroupSession =
         this.createSessionDetailsFormData?.groupOrOneToOne?.toUpperCase() === 'GROUP' &&
         this.createSessionDetailsFormData?.sessionScheduleType?.toUpperCase() === 'SCHEDULED'
-      return (
-        excludedOrder ||
-        (isScheduledGroupSession ? formatPersonName(a.name).localeCompare(formatPersonName(b.name)) : 0)
-      )
+      if (excludedOrder !== 0 || this.isExcludedMember(a) || !isScheduledGroupSession) return excludedOrder
+      return comparePersonNamesSurnameForename(a.name, b.name)
     })
   }
 
